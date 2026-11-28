@@ -21,7 +21,10 @@ An origination-time credit risk project on the Freddie Mac Single-Family Loan-Le
 
 ```bash
 make setup        # 安装依赖、启用提交钩子
-# 把 Clarity 下载的 sample_YYYY.zip 解压到 data/raw/（不进仓库）
+# 把 Clarity 下载的 sample_YYYY.zip 放进 data/raw/，每个解压到同名文件夹（不进仓库）：
+#   cd data/raw && for z in sample_*.zip; do unzip -q $z -d ${z%.zip}; done && cd ../..
+#   结果是 data/raw/sample_2005/sample_orig_2005.txt 这样的路径；manifest 同时记 zip 和解压出的文件
+# make all 依次跑下面每一步，本机实测约 45 分钟（bad-counts 约 5 分钟、model 约 21 分钟）
 make manifest     # 原始文件 sha256 → data/manifest.sha256
 make bad-counts   # 按年坏样本数 → docs/bad_counts_raw.md
 make frame        # 建模表 → data/interim/model_frame.parquet（不进仓库）
