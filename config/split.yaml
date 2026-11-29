@@ -4,12 +4,12 @@
 gap_months: 24
 segments:
   train: {start: "2005Q1", end: "2010Q4"}
-  valid: {start: "2013Q1", end: "2014Q4"}   # 2013+2014 merged: 255 + 274 = 529 bads (sample)
+  valid: {start: "2013Q1", end: "2014Q4"}   # 2013+2014 merged: 259 + 278 = 537 bads (sample)
   test:  {start: "2017Q1", end: "2024Q2"}   # 2014Q4 + 24m = 2016Q4; 2024Q2 + 24m = 2026Q2 = perf cutoff
 # Test evaluation segments; bad counts from docs/bad_counts_raw.md (main sample).
 eval_segments:
-  - {name: "2017-2019", start: "2017Q1", end: "2019Q4", source: sample}  # 235 + 166 + 108 = 509
-  - {name: "2020-2022", start: "2020Q1", end: "2022Q4", source: sample}  # 102 + 146 + 401 = 649
-  - {name: "2023-2024", start: "2023Q1", end: "2024Q2", source: sample}  # 432 + 213 = 645
+  - {name: "2017-2019", start: "2017Q1", end: "2019Q4", source: sample}  # 237 + 171 + 111 = 519
+  - {name: "2020-2022", start: "2020Q1", end: "2022Q4", source: sample}  # 103 + 150 + 414 = 667
+  - {name: "2023-2024", start: "2023Q1", end: "2024Q2", source: sample}  # 445 + 216 = 661
 min_bads_per_eval_segment: 300
 draft: false  # every eval segment >= 300 bads on the 50k-per-year samples

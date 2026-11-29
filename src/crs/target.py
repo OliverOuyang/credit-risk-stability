@@ -50,6 +50,10 @@ def label(orig, perf, cfg):
                      | p["disaster"].isin(flag["delinquency_due_to_disaster"])
                      | p["deferral"].isin(flag["payment_deferral_flag"]))
     agg = p.groupby("loan_id")[["bad", "excluded", "assisted"]].any().astype(int)
+    if ex.get("only_before_first_bad"):
+        first = lambda m: p["loan_age"].where(p[m]).groupby(p["loan_id"]).min()
+        first_bad, first_ex = first("bad"), first("excluded")
+        agg["excluded"] = (agg["excluded"].astype(bool) & (first_bad.isna() | (first_ex < first_bad))).astype(int)
     out = orig[["loan_id"]].merge(agg, on="loan_id", how="left").fillna(0)
     out[["bad", "excluded", "assisted"]] = out[["bad", "excluded", "assisted"]].astype(int)
     out["vintage_year"] = id_year(out["loan_id"]).values
