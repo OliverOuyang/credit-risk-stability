@@ -21,7 +21,10 @@ An origination-time credit risk project on the Freddie Mac Single-Family Loan-Le
 
 ```bash
 make setup        # 安装依赖、启用提交钩子
-# 把 Clarity 下载的 sample_YYYY.zip 解压到 data/raw/（不进仓库）
+# 把 Clarity 下载的 sample_YYYY.zip 放进 data/raw/，每个解压到同名文件夹（不进仓库）：
+#   cd data/raw && for z in sample_*.zip; do unzip -q $z -d ${z%.zip}; done && cd ../..
+#   结果是 data/raw/sample_2005/sample_orig_2005.txt 这样的路径；manifest 同时记 zip 和解压出的文件
+# make all 依次跑下面每一步，本机实测约 45 分钟（bad-counts 约 5 分钟、model 约 21 分钟）
 make manifest     # 原始文件 sha256 → data/manifest.sha256
 make bad-counts   # 按年坏样本数 → docs/bad_counts_raw.md
 make frame        # 建模表 → data/interim/model_frame.parquet（不进仓库）
@@ -34,7 +37,7 @@ make check
 
 ## 硬检查（`make check`）
 
-`make check` 跑测试和 `checks/` 下 5 个检查，任何一个不过就退出码 1 并列出违规位置；GitHub Actions 每次 push 和 PR 都跑。`make setup` 启用提交钩子，提交前对暂存文件跑红线检查。
+`make check` 跑测试和 `checks/` 下 7 个检查，任何一个不过就退出码 1 并列出违规位置；GitHub Actions 每次 push 和 PR 都跑。`make setup` 启用提交钩子，提交前对暂存文件跑红线检查。
 
 | 检查 | 拦什么 | 放行名单 |
 | --- | --- | --- |
@@ -43,8 +46,11 @@ make check
 | `check_repro` | 依赖没锁；开发子集跑两次指标不一致，或和提交的参考值不一致 | — |
 | `check_numbers` | 报告、作品集页、看板文案里的数字对不上 `metrics.json`、`config/` 或常量名单 | `config/constants_allowlist.yaml` |
 | `check_redline` | 原始和中间数据、行级数据文件、Notebook 输出、贷款号、原始行样例、密钥、关键词黑名单 | `config/redline_allowlist.yaml` |
+| `check_data` | 手造贷款测标签规则（提前还清、宽限、截尾、窗口边界）；建模表按年贷款数、坏样本数和 `docs/bad_counts_raw.md` 对不上；重复或格式不对的贷款号；字段超出官方取值范围、缺失率超限；原始文件行数和对账表不符 | 阈值在 `config/data_checks.yaml` |
+| `check_training` | LightGBM 早停没触发或停得过早；训练段和验证段 AUC 差距超限；LightGBM 的差距比评分卡大太多（过拟合） | 阈值在 `config/model.yaml` 的 `training_checks` |
 
 - 建模表约定：`data/interim/model_frame.parquet`，一行一笔贷款，列为特征加 `loan_id`、`segment`、`bad`、`first_payment_date` 等（见 `checks/common.py`）。有这个文件时，防泄漏和时间切分检查会连数据一起查。
+- 有数据才查：`check_data` 的建模表对账、取值范围、缺失率和原始行数要本机有 `data/interim`、`data/raw`。CI 没有这两样，只跑标签规则用例并打一行 note，所以 CI 绿不代表数据体检全过。
 - 原始文件指纹：`make verify-raw` 重算 sha256 并和 `data/manifest.sha256` 比对。
 - 关键词黑名单不进仓库，放本机 `~/.config/crs/redline_blacklist.txt`（或环境变量 `CRS_REDLINE_BLACKLIST`），一行一个词。
 
