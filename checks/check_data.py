@@ -50,6 +50,8 @@ def label_cases(cfg):
                                                                            (6, "XX", None, None, None, None)], (1, 0, 0)),
         ("defect before a 90+ spell: excluded", lid(23), "201003", [(3, "0", "96", None, None, None),
                                                                       (8, "3", None, None, None, None)], (1, 1, 0)),
+        ("status XX before a 90+ spell: excluded", lid(24), "201003", [(3, "XX", None, None, None, None),
+                                                                         (8, "3", None, None, None, None)], (1, 1, 0)),
         ("REO acquisition one month after the window", lid(17), "201003",
          [(n + 1, "RA", None, None, None, None)], (0, 0, 0)),
         ("short sale one month after the window", lid(18), "201003", [(n + 1, "0", "03", None, None, None)], (0, 0, 0)),
