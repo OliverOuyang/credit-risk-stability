@@ -9,9 +9,10 @@ good_if:
   # Prepaid (ZBC 01) or still active at month 24 with no bad event before -> good; never dropped.
   prepaid_kept_as_good: true
 exclude:
-  zero_balance_codes: ["96"]    # defect (Freddie: confirmed before a credit event); any 96 in the window drops
-                                # the loan, even after a 90+ spell (checks/check_data.py pins this)
-  delinquency_status_codes: [XX]  # not available in window -> loan excluded
+  zero_balance_codes: ["96"]    # defect (Freddie: confirmed before a credit event); dropped only if it comes
+                                # before the first bad event (only_before_first_bad; checks/check_data.py pins this)
+  delinquency_status_codes: [XX]  # not available in window -> loan excluded (same timing rule)
+  only_before_first_bad: true   # 剔除事件早于第一次坏事件才剔除；同月或更晚算坏（MULT-526 用户定）
 censoring:
   # Calendar censoring, not per-loan observed months:
   # keep a loan only if first_payment_date + (performance_months - 1) months <= performance_cutoff.

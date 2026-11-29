@@ -42,9 +42,14 @@ def label_cases(cfg):
         ("repayment plan / deferral: not assisted", lid(11), "201003",
          [(9, "1", None, "R", None, "Y")], (0, 0, 0)),
         ("defect (ZBC 96) in window: excluded", lid(12), "201003", [(5, "0", "96", None, None, None)], (0, 1, 0)),
-        # Pins current behaviour: any 96 / XX in the window drops the loan, even after a 90+ spell (MULT-526 review).
-        ("defect after a 90+ spell: still excluded", lid(16), "201003", [(4, "3", None, None, None, None),
-                                                                          (10, "0", "96", None, None, None)], (1, 1, 0)),
+        # A defect / XX only drops the loan if it comes before the first 90+ event; same month or later counts bad (MULT-526).
+        ("defect after a 90+ spell: counted bad", lid(16), "201003", [(4, "3", None, None, None, None),
+                                                                        (10, "0", "96", None, None, None)], (1, 0, 0)),
+        ("defect in the same month as 90+: counted bad", lid(21), "201003", [(5, "3", "96", None, None, None)], (1, 0, 0)),
+        ("status XX after a 90+ spell: counted bad", lid(22), "201003", [(4, "3", None, None, None, None),
+                                                                           (6, "XX", None, None, None, None)], (1, 0, 0)),
+        ("defect before a 90+ spell: excluded", lid(23), "201003", [(3, "0", "96", None, None, None),
+                                                                      (8, "3", None, None, None, None)], (1, 1, 0)),
         ("REO acquisition one month after the window", lid(17), "201003",
          [(n + 1, "RA", None, None, None, None)], (0, 0, 0)),
         ("short sale one month after the window", lid(18), "201003", [(n + 1, "0", "03", None, None, None)], (0, 0, 0)),

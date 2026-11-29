@@ -66,6 +66,7 @@ def test_clean_copy_is_green(repo):
     (lambda d: d["assistance"]["flag_if_any_in_window"]["borrower_assistance_plan"].append("R"), "repayment plan"),
     (lambda d: d["assistance"]["flag_if_any_in_window"].update(borrower_assistance_plan=[]), "forbearance in window"),
     (lambda d: d["exclude"].update(zero_balance_codes=[]), "defect"),
+    (lambda d: d["exclude"].update(only_before_first_bad=False), "counted bad"),
 ])
 def test_label_rules_catch_broken_definition(repo, broken, case):
     edit_yaml(repo, "target", broken)
