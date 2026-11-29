@@ -18,8 +18,10 @@ def run(root=ROOT):
     c = load_yaml(root, "model")["training_checks"]
     v = []
     it, cap = t["lightgbm_best_iteration"], t["lightgbm_max_rounds"]
-    if it >= cap:
-        v.append(f"lightgbm stopped at the round cap {cap}: early stopping never fired")
+    patience = load_yaml(root, "model")["lightgbm"]["early_stopping_rounds"]
+    # Stopping needs `patience` rounds without improvement after the best one; otherwise the cap was hit.
+    if it + patience > cap:
+        v.append(f"lightgbm best iteration {it} + patience {patience} > round cap {cap}: early stopping never fired")
     if it < c["min_best_iteration"]:
         v.append(f"lightgbm best iteration {it} < {c['min_best_iteration']}: valid AUC peaked at once")
     for m, g in t["auc_gap_train_minus_valid"].items():

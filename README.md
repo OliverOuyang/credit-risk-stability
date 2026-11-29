@@ -50,6 +50,7 @@ make check
 | `check_training` | LightGBM 早停没触发或停得过早；训练段和验证段 AUC 差距超限；LightGBM 的差距比评分卡大太多（过拟合） | 阈值在 `config/model.yaml` 的 `training_checks` |
 
 - 建模表约定：`data/interim/model_frame.parquet`，一行一笔贷款，列为特征加 `loan_id`、`segment`、`bad`、`first_payment_date` 等（见 `checks/common.py`）。有这个文件时，防泄漏和时间切分检查会连数据一起查。
+- 有数据才查：`check_data` 的建模表对账、取值范围、缺失率和原始行数要本机有 `data/interim`、`data/raw`。CI 没有这两样，只跑标签规则用例并打一行 note，所以 CI 绿不代表数据体检全过。
 - 原始文件指纹：`make verify-raw` 重算 sha256 并和 `data/manifest.sha256` 比对。
 - 关键词黑名单不进仓库，放本机 `~/.config/crs/redline_blacklist.txt`（或环境变量 `CRS_REDLINE_BLACKLIST`），一行一个词。
 

@@ -9,7 +9,8 @@ good_if:
   # Prepaid (ZBC 01) or still active at month 24 with no bad event before -> good; never dropped.
   prepaid_kept_as_good: true
 exclude:
-  zero_balance_codes: ["96"]    # confirmed underwriting/servicing defect before credit event
+  zero_balance_codes: ["96"]    # defect (Freddie: confirmed before a credit event); any 96 in the window drops
+                                # the loan, even after a 90+ spell (checks/check_data.py pins this)
   delinquency_status_codes: [XX]  # not available in window -> loan excluded
 censoring:
   # Calendar censoring, not per-loan observed months:

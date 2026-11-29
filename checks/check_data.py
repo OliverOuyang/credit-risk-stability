@@ -41,7 +41,16 @@ def label_cases(cfg):
          [(n + 2, "0", None, "F", None, None)], (0, 0, 0)),
         ("repayment plan / deferral: not assisted", lid(11), "201003",
          [(9, "1", None, "R", None, "Y")], (0, 0, 0)),
-        ("defect before credit event: excluded", lid(12), "201003", [(5, "0", "96", None, None, None)], (0, 1, 0)),
+        ("defect (ZBC 96) in window: excluded", lid(12), "201003", [(5, "0", "96", None, None, None)], (0, 1, 0)),
+        # Pins current behaviour: any 96 / XX in the window drops the loan, even after a 90+ spell (MULT-526 review).
+        ("defect after a 90+ spell: still excluded", lid(16), "201003", [(4, "3", None, None, None, None),
+                                                                          (10, "0", "96", None, None, None)], (1, 1, 0)),
+        ("REO acquisition one month after the window", lid(17), "201003",
+         [(n + 1, "RA", None, None, None, None)], (0, 0, 0)),
+        ("short sale one month after the window", lid(18), "201003", [(n + 1, "0", "03", None, None, None)], (0, 0, 0)),
+        ("two-digit delinquency status 10", lid(19), "201003", [(7, "10", None, None, None, None)], (1, 0, 0)),
+        # Pins current behaviour: a loan with no performance row inside the window is kept as good.
+        ("no performance record in window: good", lid(20), "201003", [(n + 3, "0", None, None, None, None)], (0, 0, 0)),
         ("status not available: excluded", lid(13), "201003", [(5, "XX", None, None, None, None)], (0, 1, 0)),
         ("window ends exactly at cutoff: kept", lid(14), last_kept, [(1, "0", None, None, None, None)], (0, 0, 0)),
         ("window ends one month after cutoff: censored", lid(15), ym(c - n + 2),
@@ -72,8 +81,20 @@ def committed_table(root):
     return pd.DataFrame([split(ln) for ln in lines[2:]], columns=split(lines[0])).astype(int).set_index("vintage")
 
 
-def check_frame(name, frame, table, cfg, features):
+def expected_years(root, name, table):
+    """Vintages a frame must hold: model frame = years of the train/valid/test segments; stability frame =
+    every year the table has main-sample loans. shortcut: whole years; if a segment boundary stops being
+    a year end (test ends 2024Q2 only because later loans are censored), reconcile by quarter instead."""
+    if name.endswith("model_frame.parquet"):
+        segs = load_yaml(root, "split")["segments"].values()
+        return {y for s in segs for y in range(int(s["start"][:4]), int(s["end"][:4]) + 1)}
+    return set(table.index[table["loans_main"] > 0]) if table is not None else set()
+
+
+def check_frame(name, frame, table, cfg, features, expected=()):
     v = []
+    for y in sorted(set(expected) - set(frame["vintage_year"].unique())):
+        v.append(f"{name}: vintage {y} missing entirely (expected from config / docs/bad_counts_raw.md)")
     dup = frame["loan_id"][frame["loan_id"].duplicated()]
     if len(dup):
         v.append(f"{name}: {len(dup)} duplicate loan ids, e.g. {dup.iloc[0]}")
@@ -92,6 +113,9 @@ def check_frame(name, frame, table, cfg, features):
                 if int(r[k]) != table.at[y, k]:
                     v.append(f"{name}: vintage {y} {k} {int(r[k])}, docs/bad_counts_raw.md says {table.at[y, k]}")
     for c, (lo, hi) in cfg["ranges"].items():
+        if c not in frame:
+            v.append(f"{name}: range-checked column {c} missing from the frame")
+            continue
         x = frame[c].dropna()
         out = x[(x < lo) | (x > hi)]
         if len(out):
@@ -104,7 +128,7 @@ def check_frame(name, frame, table, cfg, features):
         if c not in frame:
             v.append(f"{name}: feature {c} missing from the frame")
             continue
-        miss = frame[c].isna() | (frame[c] == "_blank") if frame[c].dtype == object else frame[c].isna()
+        miss = frame[c].isna() | (frame[c].astype(str) == "_blank")  # categorical blanks are "_blank" (frame.py)
         limit = cfg["max_missing"].get(c, cfg["max_missing"]["default"])
         if miss.mean() > limit:
             v.append(f"{name}: {c} missing {miss.mean():.2%} > {limit:.0%}")
@@ -118,8 +142,9 @@ def check_raw(raw_dir, table):
         return []
     ids = pd.concat([read_pipe(f, {k: v for k, v in ORIG_COLS.items() if v == "loan_id"})["loan_id"] for f in files])
     got = id_year(ids).value_counts()
+    want = table["loans_raw"]
     return [f"raw files: vintage {y} has {got.get(y, 0)} origination rows, docs/bad_counts_raw.md says "
-            f"{table.at[y, 'loans_raw']}" for y in table.index if got.get(y, 0) != table.at[y, "loans_raw"]]
+            f"{want.get(y, 0)}" for y in sorted(set(got.index) | set(want.index)) if got.get(y, 0) != want.get(y, 0)]
 
 
 def run(root=ROOT, frames=None, raw_dir=None):
@@ -135,7 +160,7 @@ def run(root=ROOT, frames=None, raw_dir=None):
         print("[data] note: no frames in data/interim, frame checks skipped")
     for name, frame in frames.items():
         print(f"[data] {name}: {len(frame)} rows checked")
-        v += check_frame(name, frame, table, cfg, features)
+        v += check_frame(name, frame, table, cfg, features, expected_years(root, name, table))
     raw = Path(raw_dir) if raw_dir else root / "data" / "raw"
     if raw.exists():
         v += check_raw(raw, table)

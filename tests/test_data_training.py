@@ -155,3 +155,38 @@ def test_training_rejects_missing_block(repo):
     (repo / "outputs").mkdir()
     (repo / "outputs" / "metrics.json").write_text("{}")
     assert any("no training block" in v for v in check_training.run(repo))
+
+
+# review round 1 (MULT-526): categorical blanks, whole missing years, extra raw years, absent range column
+def test_rejects_blank_categorical(repo):
+    f = frame()
+    f["channel"] = ["_blank", "_blank", "R"]
+    assert any("channel missing" in v for v in run(repo, f))
+
+
+def test_rejects_whole_year_missing(repo):
+    (repo / "docs" / "bad_counts_raw.md").write_text(TABLE + "| 2011 | 5 | 5 | 4 | 1 | 1 | 0 |\n")
+    assert any("vintage 2011 missing entirely" in v for v in run(repo))
+
+
+def test_model_frame_years_come_from_split(repo):
+    v = check_data.run(repo, {"data/interim/model_frame.parquet": frame()}, raw_dir=repo / "no_raw")
+    assert any("vintage 2005 missing entirely" in x for x in v)
+
+
+def test_rejects_extra_raw_year(repo):
+    raw = repo / "raw" / "sample_2010"
+    raw.mkdir(parents=True)
+    row = lambda i: "|".join(["x"] * 19 + [i] + ["x"] * 11)
+    ids = [lid(1), lid(2), lid(3), "F11Q1" + "0000009"]
+    (raw / "sample_orig_2010.txt").write_text("\n".join(row(i) for i in ids) + "\n")
+    v = check_data.run(repo, {}, raw_dir=repo / "raw")
+    assert any("vintage 2011" in x for x in v) and not any("vintage 2010" in x for x in v)
+
+
+def test_rejects_absent_range_column(repo):
+    assert any("range-checked column classic_fico" in v for v in run(repo, frame().drop(columns="classic_fico")))
+
+
+def test_training_rejects_cap_hit_with_late_best(repo):
+    assert any("never fired" in v for v in metrics(repo, lightgbm_best_iteration=1990))

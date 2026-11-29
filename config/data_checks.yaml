@@ -4,9 +4,10 @@ ranges:
   classic_fico: [300, 850]
   mi_pct: [0, 55]              # 0 = no MI
   number_of_units: [1, 4]
-  original_cltv: [1, 998]      # 2018Q1 and prior non-HARP 6-200; later and HARP 1-998
+  original_cltv: [1, 998]      # 2018Q1 and prior non-HARP 6-200; later and HARP 1-998. Envelope only: in practice
+                               # it just catches the 999 code left in; era/HARP-specific bounds not checked
   original_dti: [0, 65]        # > 65 disclosed as Not Available; HARP always Not Available
-  original_ltv: [1, 998]       # 2018Q1 and prior non-HARP 6-105; later and HARP 1-998
+  original_ltv: [1, 998]       # 2018Q1 and prior non-HARP 6-105; later and HARP 1-998. Envelope only, as above
   number_of_borrowers: [1, 10]
   original_upb: [1000, 10000000]  # guide: rounded to nearest $1,000; upper bound is a sanity cap, not from the guide
 upb_multiple: 1000
@@ -14,4 +15,7 @@ upb_multiple: 1000
 # Release 48 sample (dti 9.1% because HARP loans have no DTI, every other field <= 0.03%) with headroom.
 max_missing:
   original_dti: 0.15
+  msa: 0.30                    # blank = property outside a metro area; 8-23% per vintage observed
+  special_eligibility_program: 1.0  # no limit: guide says only disclosed for loans funded from 2015-03, and
+                                    # blank = no program; 88-100% blank per vintage observed
   default: 0.01
