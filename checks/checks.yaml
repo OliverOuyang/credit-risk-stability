@@ -10,6 +10,10 @@ checks:
   data: checks.check_data
   training: checks.check_training
 record: outputs/data_check_record.json
-# Not checked anywhere yet, allowed to pass; listed in every run. Changing this needs Oliver (checks/ is protected).
+# Code whose change makes the record stale, like data and config (MULT-581 review: a silent filter in src/ must not stay covered).
+code: [src, checks]
+# Not checked anywhere yet, allowed to pass per skip reason (check: {skip key: reason}); listed in every run.
+# Each entry needs Oliver's confirmation written into the reason (issue + date). checks/ is protected.
 accepted_gaps:
-  redline: 关键词黑名单 ~/.config/crs/redline_blacklist.txt 还没建，本机和 CI 都没查过关键词（MULT-581 待 Oliver 定）
+  redline:
+    blacklist: 关键词黑名单 ~/.config/crs/redline_blacklist.txt 还没建，本机和 CI 都没查过关键词（MULT-581 待 Oliver 定）

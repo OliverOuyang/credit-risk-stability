@@ -43,7 +43,8 @@ check: test
 	PYTHONPATH=src uv run python -m checks.dmw run
 
 # On the machine with data: every check must really run; writes outputs/data_check_record.json (commit it).
-check-record: test
+# Rebuilds the frames first so the record never vouches for tables built by older code.
+check-record: frame stability-frame test
 	PYTHONPATH=src uv run python -m checks.dmw run --write-record
 
 all: verify-raw bad-counts frame stability-frame model stability report check-record

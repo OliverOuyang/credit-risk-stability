@@ -353,7 +353,7 @@ def main():
            "csi_peak": {r.feature: {"csi": r.csi, "quarter": r.quarter} for r in csi_peak.itertuples()},
            "csi_mean_test": {c: round(float(v), R) for c, v in
                              csi[csi.quarter.isin(test_q.quarter)].groupby("feature")["csi"].mean().items()},
-           "provenance": dmw.provenance(ROOT, seed, runs=1, config_names=PIPELINE_CONFIG)}
+           "provenance": dmw.provenance(ROOT, seed, runs=1, config_names=PIPELINE_CONFIG, code=["src"])}
     (ROOT / "outputs" / "stability.json").write_text(json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False))
 
     agg = ROOT / "app" / "data" / "agg"

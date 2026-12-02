@@ -5,7 +5,7 @@ Needs PyYAML. Five pieces:
   1. tri-state results: a check exits 0 ok / 1 problem / 3 not checked (skip() + finish()).
   2. check record: `run` runs every check; `run --write-record` (local, real data) writes outputs/data_check_record.json;
      elsewhere (CI) a not-checked item passes only if that record covers it with matching fingerprints.
-  3. provenance: result files carry data manifest hash, config hash, commit, lock hash, seed and run count.
+  3. provenance: result files carry data manifest, config, code and lock hashes, commit, seed and run count.
   4. protected list: files whose change needs the owner's confirmation; read from the base ref, so a PR can't loosen it.
   5. number provenance: every number in a report must come from a result file or config.
 
@@ -31,9 +31,10 @@ _skipped = []
 
 
 # 1. tri-state ---------------------------------------------------------------------------------------------
-def skip(what):
-    """Record a part of a check that could not run (missing data, missing secret file...). Never silent."""
-    _skipped.append(what)
+def skip(what, key=None):
+    """Record a part of a check that could not run (missing data, missing secret file...). Never silent.
+    key: short stable id; accepted_gaps in checks.yaml accept gaps per key, not per whole check."""
+    _skipped.append((key or what, what))
     print(f"  not checked: {what}", file=sys.stderr)
 
 
@@ -47,7 +48,9 @@ def finish(name, violations):
         print(f"[{name}] FAIL {len(violations)}")
         sys.exit(FAIL)
     if skipped:
-        print(f"[{name}] NOT CHECKED {len(skipped)}: " + "; ".join(skipped))
+        print(f"[{name}] NOT CHECKED {len(skipped)}: " + "; ".join(w for _, w in skipped))
+        for k, _ in skipped:
+            print(f"DMW-SKIP {k}")   # read by run_checks
         sys.exit(NOT_CHECKED)
     print(f"[{name}] ok")
     sys.exit(OK)
@@ -74,17 +77,32 @@ def git(root, *args):
     return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def fingerprint(root, manifest="data/manifest.sha256", config_names=None, lock="uv.lock"):
+def code_hash(root, paths):
+    """Hash of every file under `paths` (path + content; __pycache__ ignored): a code change makes results stale."""
+    h = hashlib.sha256()
+    for d in sorted(paths):
+        for f in sorted(p for p in (Path(root) / d).rglob("*") if p.is_file() and "__pycache__" not in p.parts):
+            h.update(f.relative_to(root).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    return h.hexdigest()
+
+
+def fingerprint(root, manifest="data/manifest.sha256", config_names=None, lock="uv.lock", code=()):
     root = Path(root)
     return {"data_manifest": sha256(root / manifest), "config": config_hash(root, config_names),
-            "config_names": sorted(config_names) if config_names else "all", "lock": sha256(root / lock)}
+            "config_names": sorted(config_names) if config_names else "all", "lock": sha256(root / lock),
+            "code": code_hash(root, code), "code_paths": sorted(code)}
 
 
-def provenance(root, seed, runs, config_names=None, manifest="data/manifest.sha256", lock="uv.lock"):
-    """Block to store under "provenance" in a result file. `runs`: how many runs the reported numbers cover
-    (report all of them or their range, never the best one)."""
-    return {**fingerprint(root, manifest, config_names, lock), "commit": git(root, "rev-parse", "HEAD"),
-            "dirty": bool(git(root, "status", "--porcelain", "--untracked-files=no")), "seed": seed, "runs": runs}
+FINGERPRINT_KEYS = ("data_manifest", "config", "lock", "code")
+
+
+def provenance(root, seed, runs, config_names=None, code=(), manifest="data/manifest.sha256", lock="uv.lock"):
+    """Block to store under "provenance" in a result file. code: dirs whose files produce the result (e.g. ["src"]).
+    `runs`: how many runs the reported numbers cover (report all of them or their range, never the best one).
+    dirty ignores outputs/: writing the first result file must not mark the second one dirty."""
+    dirty = git(root, "status", "--porcelain", "--untracked-files=no", "--", ".", ":!outputs")
+    return {**fingerprint(root, manifest, config_names, lock, code), "commit": git(root, "rev-parse", "HEAD"),
+            "dirty": bool(dirty), "seed": seed, "runs": runs}
 
 
 def stale(recorded, root, manifest="data/manifest.sha256", lock="uv.lock"):
@@ -92,9 +110,8 @@ def stale(recorded, root, manifest="data/manifest.sha256", lock="uv.lock"):
     if not recorded:
         return ["provenance block missing (rerun the producer)"]
     names = recorded.get("config_names")
-    now = fingerprint(root, manifest, None if names in (None, "all") else names, lock)
-    return [f"{k} changed since the result was produced" for k in ("data_manifest", "config", "lock")
-            if recorded.get(k) != now[k]]
+    now = fingerprint(root, manifest, None if names in (None, "all") else names, lock, recorded.get("code_paths", ()))
+    return [f"{k} changed since the result was produced" for k in FINGERPRINT_KEYS if recorded.get(k) != now[k]]
 
 
 def verify_manifest(manifest, data_dir):
@@ -112,28 +129,33 @@ def verify_manifest(manifest, data_dir):
 
 
 # 2. check record ------------------------------------------------------------------------------------------
-def run_checks(root, checks, record_path, write=False, accepted=None, env=None):
+def run_checks(root, checks, record_path, write=False, accepted=None, env=None, code=()):
     """Run `python -m <module>` for every check, then judge. Returns (exit code, report lines).
-    accepted: {check: reason} gaps allowed to stay not checked; printed every run."""
+    accepted: {check: {skip key: reason}} gaps allowed to stay not checked; printed every run.
+    code: dirs (e.g. src, checks) whose change makes the record stale, like data and config."""
     root, accepted = Path(root), accepted or {}
-    status = {}
+    status, keys = {}, {}
     for name, module in checks.items():
-        r = subprocess.run([sys.executable, "-m", module], cwd=root, env=env)
+        r = subprocess.run([sys.executable, "-m", module], cwd=root, env=env, capture_output=True, text=True)
+        sys.stdout.write(r.stdout)
+        sys.stderr.write(r.stderr)
         status[name] = STATUS.get(r.returncode, "fail")
+        keys[name] = [ln.split(" ", 1)[1] for ln in r.stdout.splitlines() if ln.startswith("DMW-SKIP ")]
+    is_accepted = lambda n: bool(keys[n]) and all(k in (accepted.get(n) or {}) for k in keys[n])
     rec_path = root / record_path
     out, bad = [], False
     if write:
-        gaps = [n for n, s in status.items() if s == "not_checked" and n not in accepted]
+        gaps = [n for n, s in status.items() if s == "not_checked" and not is_accepted(n)]
         failed = [n for n, s in status.items() if s == "fail"]
         if failed or gaps:
             return 1, [f"record not written: failed {failed}, not checked {gaps}"]
-        rec = {"fingerprint": fingerprint(root), "commit": git(root, "rev-parse", "HEAD"),
+        rec = {"fingerprint": fingerprint(root, code=code), "commit": git(root, "rev-parse", "HEAD"),
                "date": datetime.date.today().isoformat(), "results": status}
         rec_path.parent.mkdir(parents=True, exist_ok=True)
         rec_path.write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n")
         return 0, [f"record written: {record_path} ({len(status)} checks)"]
     rec = json.loads(rec_path.read_text()) if rec_path.exists() else None
-    drift = [] if rec is None else [k for k, x in fingerprint(root).items() if rec["fingerprint"].get(k) != x]
+    drift = [] if rec is None else [k for k, x in fingerprint(root, code=code).items() if rec["fingerprint"].get(k) != x]
     for name, s in status.items():
         if s == "fail":
             bad = True
@@ -141,8 +163,8 @@ def run_checks(root, checks, record_path, write=False, accepted=None, env=None):
         elif s == "not_checked":
             if rec and not drift and rec["results"].get(name) == "ok":
                 out.append(f"{name}: not checked here, covered by {record_path} (commit {rec['commit'][:8]}, {rec['date']})")
-            elif name in accepted:
-                out.append(f"{name}: NOT CHECKED, accepted gap: {accepted[name]}")
+            elif is_accepted(name):
+                out += [f"{name}: NOT CHECKED, accepted gap {k}: {accepted[name][k]}" for k in keys[name]]
             else:
                 bad = True
                 why = "no record" if rec is None else (f"record stale: {', '.join(drift)} changed" if drift
@@ -256,7 +278,8 @@ def cli(argv=None, root="."):
     a = ap.parse_args(argv)
     if a.cmd == "run":
         cfg = yaml.safe_load((Path(root) / a.config).read_text())
-        code, lines = run_checks(root, cfg["checks"], cfg["record"], a.write_record, cfg.get("accepted_gaps"))
+        code, lines = run_checks(root, cfg["checks"], cfg["record"], a.write_record, cfg.get("accepted_gaps"),
+                                 code=cfg.get("code", ()))
         print("\n".join(lines))
         return code
     if a.cmd == "verify-manifest":

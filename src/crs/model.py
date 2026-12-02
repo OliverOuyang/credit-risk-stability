@@ -246,7 +246,7 @@ def main(argv):
         return
     frame = pd.read_parquet(ROOT / "data" / "interim" / "model_frame.parquet")
     m, _ = run(frame, cfg, seed, cfg["evaluation"]["bootstrap_reps"])
-    m["provenance"] = dmw.provenance(ROOT, seed, runs=1, config_names=PIPELINE_CONFIG)
+    m["provenance"] = dmw.provenance(ROOT, seed, runs=1, config_names=PIPELINE_CONFIG, code=["src"])
     (ROOT / "outputs" / "metrics.json").write_text(json.dumps(m, indent=1, sort_keys=True, ensure_ascii=False))
     (ROOT / "reports" / "figures").mkdir(parents=True, exist_ok=True)
     calibration_figure(m, ROOT / "reports" / "figures" / "calibration.png")

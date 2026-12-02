@@ -28,7 +28,7 @@ MAX_RAW_ROWS = 20
 def blacklist():
     p = Path(os.environ.get("CRS_REDLINE_BLACKLIST", Path.home() / ".config/crs/redline_blacklist.txt"))
     if not p.exists():
-        dmw.skip(f"keyword blacklist {p} not found: keyword check")
+        dmw.skip(f"keyword blacklist {p} not found: keyword check", key="blacklist")
         return []
     return [w.strip().lower() for w in p.read_text().splitlines() if w.strip() and not w.startswith("#")]
 

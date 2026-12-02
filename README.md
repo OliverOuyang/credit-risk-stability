@@ -42,10 +42,10 @@ make check
 检查用的公共库是 `checks/dmw.py`（来自 oliver-agent-kit 的 skill `data-model-workflow`，不要直接改这份拷贝）：
 
 - 每个检查有三种结果：通过（0）、有问题（1）、没查成（3，比如 CI 上没有建模表）。没查成不会当通过。
-- 有数据的机器上跑 `make check-record`：所有检查都真跑一遍，写 `outputs/data_check_record.json`（数据指纹、配置哈希、提交、各项结果），提交进仓库。CI 上没查成的项，只有这份记录还对得上当前数据和配置才算过，否则红：「本机重跑 `make check-record`」。
-- `outputs/metrics.json`、`stability.json` 带 `provenance`（数据指纹、流水线配置哈希、提交、依赖锁、种子、跑了几次），`check_repro` 核对它和当前一致。`crs.frame` 建表前先校验原始数据和 `data/manifest.sha256` 一致；换数据要先 `make manifest` 再提交。
+- 有数据的机器上跑 `make check-record`：所有检查都真跑一遍，先重建建模表，再写 `outputs/data_check_record.json`（数据指纹、配置哈希、`src/` 和 `checks/` 的代码哈希、提交、各项结果），提交进仓库。CI 上没查成的项，只有这份记录还对得上当前数据和配置才算过，否则红：「本机重跑 `make check-record`」。
+- `outputs/metrics.json`、`stability.json` 带 `provenance`（数据指纹、流水线配置哈希、`src/` 代码哈希、提交、依赖锁、种子、跑了几次），`check_repro` 核对它和当前一致。`crs.frame` 建表前先校验原始数据和 `data/manifest.sha256` 一致；换数据要先 `make manifest` 再提交。
 - CI 先跑反向测试（合成数据，只证明检查代码会报红，不代表数据检查过）。
-- `checks/protected.txt` 里的路径（`config/`、`checks/`、参考指标等）在 PR 里有改动，CI 的 protected 任务就红，要 Oliver 在 Multica 单上确认后再合（临时办法，MULT-581）。
+- `checks/protected.txt` 里的路径（`config/`、`checks/`、结果文件、参考指标等）在 PR 里有改动，CI 的 protected 任务就红，要 Oliver 在 Multica 单上确认后再合（临时办法，MULT-581）。
 
 | 检查 | 拦什么 | 放行名单 |
 | --- | --- | --- |
