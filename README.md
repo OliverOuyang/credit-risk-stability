@@ -4,7 +4,7 @@
 
 An origination-time credit risk project on the Freddie Mac Single-Family Loan-Level Dataset (1999–2026). It builds a WOE scorecard and a LightGBM challenger, then measures how they decay across vintages that span the 2008 crisis and COVID forbearance, with a stability dashboard and business recommendations (cutoff, approval lift, limits of reject inference). Every number in the reports is rendered from `outputs/metrics.json` or `config/`, and `make check` enforces leakage, time-split, reproducibility, number-provenance and data red-line checks. Raw loan data is never committed.
 
-**Status:** data, target, split, the five `make check` checks, both models (`reports/model_comparison.md`) and the cross-vintage stability analysis with recalibration rules (`reports/stability.md`) are in place; the dashboard and business conclusions are next.
+**Status:** data, target, split, the five `make check` checks, both models (`reports/model_comparison.md`), the cross-vintage stability analysis with recalibration rules (`reports/stability.md`) and the Streamlit stability dashboard (`app/`) are in place; the business conclusions are next.
 
 ## 这是什么
 
@@ -36,6 +36,26 @@ make stability    # 稳定性分析 → outputs/stability.json、app/data/agg/*.
 make report       # reports/*.tmpl.md 的占位符 → reports/*.md
 make check
 ```
+
+## 看板（`app/`）
+
+Streamlit 稳定性监控看板：选发放季度和模型，看 PSI（对训练期、对上线前 4 个季度）、AUC、坏账率、实际 / 预测违约比，以及特征 CSI 和按年回测。首屏是英文摘要。
+
+- 只读 `app/data/agg/*.csv`（按季度、按年汇总，`make stability` 生成）、渲染好的文案 `app/summary.md` 和 `config/` 里的两个阈值；不读行级数据，也不读 `outputs/`。`tests/test_app.py` 静态检查这一点。
+- 文案数字：改 `app/summary.tmpl.md`（占位符同 `reports/`），再跑 `PYTHONPATH=src uv run python app/render_copy.py`。`make stability` / `make report` 之后要重跑这一步，否则 `tests/test_app.py` 报「stale」；`check_numbers` 也扫 `app/**/*.md`。
+- CI 不装 streamlit，`tests/test_app.py` 里要跑看板的 4 条（运行时读文件白名单、绕过红测、冒烟）在 CI 上跳过，改看板后本机跑上面那条命令；文案过期和 R1 规则一致性在 CI 上照跑。
+- 漂移提示：R1 按 `config/stability.yaml` 的连续季度数判定，单季越线只给黄色提示，不算行动信号。
+- 批准率还没有：cutoff 在业务结论那一步定，定了以后把按季度批准率加进 `app/data/agg/` 再接上。数据只有已放款贷款，没有被拒申请人。
+
+本机预览（只绑 127.0.0.1）：
+
+```bash
+uv run --with-requirements app/requirements.txt streamlit run app/streamlit_app.py --server.address 127.0.0.1
+# 打开 http://127.0.0.1:8501
+uv run --with-requirements app/requirements.txt pytest -q tests/test_app.py   # 含 AppTest：运行时读文件白名单、冒烟测试
+```
+
+部署（Streamlit Community Cloud，免费、公开）：在 share.streamlit.io 用 GitHub 登录 → Create app → 仓库 `OliverOuyang/credit-risk-stability`、分支 `main`、入口 `app/streamlit_app.py`。依赖读入口同目录的 `app/requirements.txt`（不用 `uv.lock`，免得看板依赖改动牵动 `check_repro` 的锁文件哈希）。仓库更新后云端自动重新部署。
 
 ## 硬检查（`make check`）
 
