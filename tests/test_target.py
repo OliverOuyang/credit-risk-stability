@@ -1,7 +1,7 @@
 import pandas as pd
 
-from crs.assist_audit import classify, summarize
 from crs.target import ORIG_COLS, PERF_COLS, ROOT, label, load_cfg
+from scripts.assist_audit import classify, summarize
 
 # Our column / feature name -> Attribute Name in file_layout.xlsx.
 PERF_NAMES = {"loan_id": "Loan Identifier", "period": "Period", "dlq": "Current Loan Delinquency Status",

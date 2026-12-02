@@ -28,7 +28,7 @@
 | 2024      |         216 |             141 |                  24 |               17 | 10.0%   |
 | 合计        |       12022 |            6707 |                 765 |              331 | 6.0%    |
 
-重跑：`PYTHONPATH=src uv run python -m crs.assist_audit`。
+重跑：`PYTHONPATH=src uv run python scripts/assist_audit.py`。
 
 ## 列位置核对
 
