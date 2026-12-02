@@ -21,6 +21,8 @@ An origination-time credit risk project on the Freddie Mac Single-Family Loan-Le
 
 ```bash
 make setup        # 安装依赖、启用提交钩子
+# 新 clone 不会包含被忽略的 data/raw/ 目录，先创建它：
+#   mkdir -p data/raw
 # 把 Clarity 下载的 sample_YYYY.zip 放进 data/raw/，每个解压到同名文件夹（不进仓库）：
 #   cd data/raw && for z in sample_*.zip; do unzip -q $z -d ${z%.zip}; done && cd ../..
 #   结果是 data/raw/sample_2005/sample_orig_2005.txt 这样的路径；manifest 同时记 zip 和解压出的文件
