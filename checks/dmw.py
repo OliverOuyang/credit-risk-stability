@@ -155,10 +155,15 @@ def run_checks(root, checks, record_path, write=False, accepted=None, env=None):
 
 # 4. protected list ----------------------------------------------------------------------------------------
 def protected_changes(root, base, list_path):
-    """Changed files (base...HEAD) matching the protected list as it is on `base`. Lines: glob or dir/ prefix."""
-    pats = [ln.strip() for ln in git(root, "show", f"{base}:{list_path}").splitlines()
-            if ln.strip() and not ln.startswith("#")]
+    """Changed files (base...HEAD) matching the protected list as it is on `base`. Lines: glob or dir/ prefix.
+    No list on base yet (the PR that adds it): every changed file counts as protected."""
     changed = git(root, "diff", "--name-only", f"{base}...HEAD").splitlines()
+    try:
+        listed = git(root, "show", f"{base}:{list_path}")
+    except subprocess.CalledProcessError:
+        print(f"{base} has no {list_path}: every changed file counts as protected")
+        return changed
+    pats = [ln.strip() for ln in listed.splitlines() if ln.strip() and not ln.startswith("#")]
     hit = lambda f, p: f.startswith(p) if p.endswith("/") else fnmatch.fnmatch(f, p)
     return [f for f in changed if any(hit(f, p) for p in pats)]
 
