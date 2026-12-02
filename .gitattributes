@@ -1,0 +1,5 @@
+# Keep LF everywhere: provenance and repro checks hash file bytes, so CRLF checkouts on Windows break them.
+* text=auto eol=lf
+*.png binary
+*.parquet binary
+*.zip binary
