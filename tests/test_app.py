@@ -33,7 +33,7 @@ def test_app_source_has_no_row_level_paths():
 
 # Runtime whitelist -------------------------------------------------------------------------------------------
 ALLOWED = [lambda r: r.startswith("app/data/agg/") and r.endswith(".csv"),
-           lambda r: r == "app/summary.md",
+           lambda r: r in ("app/summary.md", "app/summary_zh.md"),
            lambda r: re.fullmatch(r"config/[a-z_]+\.yaml", r) is not None]
 
 
@@ -124,3 +124,5 @@ def test_app_runs():
     at.radio[0].set_value("scorecard").run()
     at.select_slider[0].set_value("2019Q4").run()
     assert not at.exception and at.error, "2019Q4 scorecard should show the R1 alert"
+    assert at.title[0].value == "贷前风控模型稳定性监控"  # Chinese-first UI (design doc), English summary in a tab
+    assert [t.label for t in at.tabs][:2] == ["中文摘要", "English summary"]

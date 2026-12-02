@@ -1,6 +1,7 @@
 """Stability monitoring dashboard (MULT-417).
 
-Reads only aggregated tables in app/data/agg/, the rendered copy app/summary.md and two thresholds from config/.
+Reads only aggregated tables in app/data/agg/, the rendered copy app/summary*.md and thresholds from config/.
+UI in Chinese (design doc: portfolio is Chinese-first), English summary on the first screen.
 No loan-level data. Run locally:
     uv run --with-requirements app/requirements.txt streamlit run app/streamlit_app.py --server.address 127.0.0.1
 """
@@ -15,12 +16,12 @@ APP = Path(__file__).resolve().parent
 ROOT = APP.parent
 AGG = APP / "data" / "agg"
 
-MODELS = {"scorecard": "WOE scorecard", "lightgbm": "LightGBM"}
+MODELS = {"scorecard": "WOE 评分卡", "lightgbm": "LightGBM"}
 COLORS = {"scorecard": "#2a78d6", "lightgbm": "#eb6834"}  # dataviz reference palette slots 1-2
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e6e5e1"
 PERIOD_FILL = {"crisis": "#d9d8d3", "covid": "#ecebe7"}
-SEGMENT_NAMES = {"train": "training", "valid": "validation", "test": "out-of-time test", "gap": "gap (unused)"}
-PERIOD_NAMES = {"crisis": "2008 crisis vintages", "covid": "COVID forbearance vintages", "normal": "normal"}
+SEGMENT_NAMES = {"train": "训练段", "valid": "验证段", "test": "跨期测试段", "gap": "隔离期（未用于建模）"}
+PERIOD_NAMES = {"crisis": "金融危机发放年份", "covid": "疫情宽限期发放年份", "normal": "常规时期"}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -77,7 +78,7 @@ def base_layers(q, sel_t):
     bands = alt.Chart(period_bands(q)).mark_rect(opacity=0.6).encode(
         x="min:T", x2="max:T",
         fill=alt.Fill("fill:N", scale=None),  # own channel, so the series colour scale is not shared
-        tooltip=[alt.Tooltip("label:N", title="Shaded")])
+        tooltip=[alt.Tooltip("label:N", title="阴影")])
     rule = alt.Chart(pd.DataFrame({"t": [sel_t]})).mark_rule(color=INK, strokeDash=[2, 2]).encode(x="t:T")
     return bands, rule
 
@@ -92,7 +93,7 @@ def line_chart(q, d, sel_t, title, fmt, log=False, refs=()):
     pts = alt.Chart(d).mark_point(size=60, filled=True).encode(
         x="t:T", y=y, color=color,
         opacity=alt.condition(hover, alt.value(1), alt.value(0)),
-        tooltip=[alt.Tooltip("quarter:N", title="Quarter"), alt.Tooltip("model:N", title="Model"),
+        tooltip=[alt.Tooltip("quarter:N", title="季度"), alt.Tooltip("model:N", title="模型"),
                  alt.Tooltip("value:Q", title=title, format=fmt)]).add_params(hover)
     layers = list(base_layers(q, sel_t)) + [lines, pts]
     for v, label in refs:
@@ -114,19 +115,21 @@ def delta(cur, prev, spec):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-st.set_page_config(page_title="Credit risk model stability monitor", layout="wide")
+st.set_page_config(page_title="贷前风控模型稳定性监控", layout="wide")
 q, annual, csi = load()
 th = thresholds()
 
-st.title("Credit risk model stability monitor")
-st.caption("Freddie Mac Single-Family Loan-Level Dataset · origination-time default models · quarterly monitoring")
-st.markdown((APP / "summary.md").read_text(encoding="utf-8").split("-->", 1)[-1])
+st.title("贷前风控模型稳定性监控")
+st.caption("Credit risk model stability monitor · Freddie Mac 房贷贷款级公开数据 · 贷前违约模型按发放季度监控")
+zh, en = st.tabs(["中文摘要", "English summary"])
+zh.markdown((APP / "summary_zh.md").read_text(encoding="utf-8").split("-->", 1)[-1])
+en.markdown((APP / "summary.md").read_text(encoding="utf-8").split("-->", 1)[-1])
 
 quarters = q["quarter"].tolist()
 test_quarters = q.loc[q["segment"] == "test", "quarter"].tolist()
 c1, c2 = st.columns([3, 1])
-quarter = c1.select_slider("Origination quarter", options=quarters, value=test_quarters[-1])
-model = c2.radio("Model", list(MODELS), format_func=MODELS.get, horizontal=True)
+quarter = c1.select_slider("发放季度", options=quarters, value=test_quarters[-1])
+model = c2.radio("模型", list(MODELS), format_func=MODELS.get, horizontal=True)
 
 i = quarters.index(quarter)
 row = q.iloc[i]
@@ -134,54 +137,52 @@ prev = q.iloc[i - 1] if i > 0 else None
 pv = (lambda c: prev[c]) if prev is not None else (lambda c: None)
 seg = SEGMENT_NAMES.get(row["segment"], row["segment"])
 per = PERIOD_NAMES.get(row["period"], row["period"])
-st.markdown(f"**{quarter}** · {seg} segment · {per} · {int(row['n']):,} loans, {int(row['bads']):,} defaults")
+st.markdown(f"**{quarter}** · {seg} · {per} · {int(row['n']):,} 笔贷款，{int(row['bads']):,} 笔违约")
 
 k = st.columns(5)
 psi = row[f"psi_{model}"]
-k[0].metric("PSI vs training years", fmt_num(psi, ".3f"), delta(psi, pv(f"psi_{model}"), ".3f"), delta_color="inverse",
-            help="Score distribution shift against the training years. Dashed lines on the chart are the watch / act thresholds.")
+k[0].metric("PSI（对训练期）", fmt_num(psi, ".3f"), delta(psi, pv(f"psi_{model}"), ".3f"), delta_color="inverse",
+            help="分数分布和训练期比变了多少。趋势图上的虚线是观察线和行动线。")
 ref = row[f"psi_ref_rolling_{model}"]
 new_year = quarter.endswith("Q1")  # a new yearly model and a new reference window start every Q1
-k[1].metric("PSI vs year before deployment", fmt_num(ref, ".3f", "test only"),
+k[1].metric("PSI（对上线前一年）", fmt_num(ref, ".3f", "仅测试期"),
             None if new_year else delta(ref, pv(f"psi_ref_rolling_{model}"), ".3f"), delta_color="inverse",
-            help="The yearly-retrained model's score shift against all applications in the year before it went live "
-                 "(fixed design choice, not a config setting). Only defined in the test period. No change is shown in Q1: "
-                 "the model and its reference window are replaced, so the previous quarter is not comparable.")
+            help="当年线上的滚动重训模型，分数分布和它上线前一年的全部申请比（固定口径，不是配置项）。只在测试期有值。"
+                 "每年第一季度换模型、换参照期，和上一季不可比，所以不显示环比。")
 auc = row[f"auc_{model}"]
 k[2].metric("AUC", fmt_num(auc, ".3f", "—"), delta(auc, pv(f"auc_{model}"), ".3f"),
-            help="Ranking power of the frozen model on this vintage (0.5 = random). Blank when the quarter has too few defaults.")
-k[3].metric("Bad rate", fmt_num(row["bad_rate"], ".2%"), delta(row["bad_rate"], pv("bad_rate"), ".2%"), delta_color="inverse",
-            help=f"Share of loans 90+ days delinquent or in foreclosure within {th['months']} months; forbearance-flagged loans excluded. "
-                 f"Including them: {fmt_num(row['bad_rate_incl_assisted'], '.2%')}.")
+            help="固定模型在这个季度的排序能力（0.5 等于瞎猜）。违约样本不够时显示「—」。")
+k[3].metric("坏账率", fmt_num(row["bad_rate"], ".2%"), delta(row["bad_rate"], pv("bad_rate"), ".2%"), delta_color="inverse",
+            help=f"发放后 {th['months']} 个月内逾期 90 天以上或进入止赎的占比，不含带宽限标记的贷款。"
+                 f"含宽限贷款时为 {fmt_num(row['bad_rate_incl_assisted'], '.2%')}。")
 oe = row[f"oe_{model}"]
-k[4].metric("Observed / expected", fmt_num(oe, ".2f"), delta(oe, pv(f"oe_{model}"), ".2f"), delta_color="off",
-            help="Actual defaults divided by predicted defaults; below 1 means the model over-predicts risk.")
+k[4].metric("实际 / 预测违约", fmt_num(oe, ".2f"), delta(oe, pv(f"oe_{model}"), ".2f"), delta_color="off",
+            help="实际违约数 ÷ 模型预测违约数；小于 1 说明模型高估了风险。")
 if not pd.isna(ref):
     if r1_fires(q, i, f"psi_ref_rolling_{model}", th["psi_act"], th["consecutive"]):
-        st.error(f"Drift rule R1 fires: PSI against the year before deployment has been above {th['psi_act']} for "
-                 f"{th['consecutive']} consecutive quarters. Action: investigate the cause, not an automatic retrain.", icon="🚨")
+        st.error(f"漂移规则 R1 触发：对上线前一年的 PSI 已连续 {th['consecutive']} 个季度超过 {th['psi_act']}。"
+                 "动作是查原因，不是直接重训。", icon="🚨")
     elif ref > th["psi_act"]:
-        st.warning(f"PSI is above {th['psi_act']} this quarter, but R1 only fires after {th['consecutive']} consecutive "
-                   "quarters above the line; one quarter alone is not an action signal.", icon="⚠️")
-st.info("Approval rate at a policy cutoff will be added once the cutoff is set in the business-conclusion step. "
-        "The dataset holds funded loans only, so rejected applicants cannot be evaluated.", icon="ℹ️")
+        st.warning(f"本季度 PSI 超过 {th['psi_act']}，但 R1 要连续 {th['consecutive']} 个季度越线才触发，单季越线不算行动信号。",
+                   icon="⚠️")
+st.info("批准率：业务结论那一步定了 cutoff（批准线）后再加。数据里只有已放款的贷款，没有被拒的申请人。", icon="ℹ️")
 
 sel_t = row["t"]
-tab1, tab2, tab3, tab4 = st.tabs(["Trends", "Feature drift (CSI)", "Yearly backtest", "Data table"])
+tab1, tab2, tab3, tab4 = st.tabs(["趋势", "特征漂移（CSI）", "按年回测", "数据表"])
 
 with tab1:
-    st.caption("Shaded: 2008 crisis vintages (darker) and COVID forbearance vintages. Dotted vertical line: selected quarter.")
+    st.caption("阴影：金融危机发放年份（深）和疫情宽限期发放年份（浅）。竖虚线：当前选中的季度。")
     left, right = st.columns(2)
-    left.altair_chart(line_chart(q, long_by_model(q, "psi"), sel_t, "PSI vs training years (log scale)", ".2f", log=True,
-                                 refs=[(th["psi_watch"], f"watch {th['psi_watch']}"), (th["psi_act"], f"act {th['psi_act']}")]), width="stretch")
-    right.altair_chart(line_chart(q, long_by_model(q, "auc"), sel_t, "AUC (frozen model)", ".2f"),
+    left.altair_chart(line_chart(q, long_by_model(q, "psi"), sel_t, "PSI（对训练期，对数刻度）", ".2f", log=True,
+                                 refs=[(th["psi_watch"], f"观察线 {th['psi_watch']}"), (th["psi_act"], f"行动线 {th['psi_act']}")]), width="stretch")
+    right.altair_chart(line_chart(q, long_by_model(q, "auc"), sel_t, "AUC（固定模型）", ".2f"),
                        width="stretch")
-    left.altair_chart(line_chart(q, long_by_model(q, "oe"), sel_t, "Observed / expected defaults", ".2f",
-                                 refs=[(th["oe_band"][0], f"tolerance {th['oe_band'][0]}"), (th["oe_band"][1], f"tolerance {th['oe_band'][1]}")]), width="stretch")
-    br = pd.concat([q[["quarter", "t"]].assign(value=q["bad_rate"], model="Forbearance excluded"),
-                    q[["quarter", "t"]].assign(value=q["bad_rate_incl_assisted"], model="Forbearance included")])
+    left.altair_chart(line_chart(q, long_by_model(q, "oe"), sel_t, "实际 / 预测违约", ".2f",
+                                 refs=[(th["oe_band"][0], f"容忍下限 {th['oe_band'][0]}"), (th["oe_band"][1], f"容忍上限 {th['oe_band'][1]}")]), width="stretch")
+    br = pd.concat([q[["quarter", "t"]].assign(value=q["bad_rate"], model="不含宽限贷款"),
+                    q[["quarter", "t"]].assign(value=q["bad_rate_incl_assisted"], model="含宽限贷款")])
     bands, rule = base_layers(q, sel_t)
-    bcolor = alt.Color("model:N", scale=alt.Scale(domain=["Forbearance excluded", "Forbearance included"],
+    bcolor = alt.Color("model:N", scale=alt.Scale(domain=["不含宽限贷款", "含宽限贷款"],
                                                   range=[INK, "#1baf7a"]), legend=alt.Legend(orient="top", title=None))
     bhover = alt.selection_point(fields=["quarter"], nearest=True, on="pointerover", empty=False)
     bad = alt.layer(
@@ -191,56 +192,59 @@ with tab1:
                                                       color=bcolor),
         alt.Chart(br).mark_point(size=60, filled=True).encode(
             x="t:T", y="value:Q", color=bcolor, opacity=alt.condition(bhover, alt.value(1), alt.value(0)),
-            tooltip=[alt.Tooltip("quarter:N", title="Quarter"), alt.Tooltip("model:N", title="Sample"),
-                     alt.Tooltip("value:Q", title="Bad rate", format=".2%")]).add_params(bhover),
-    ).properties(title="Bad rate by origination quarter", height=280)
+            tooltip=[alt.Tooltip("quarter:N", title="季度"), alt.Tooltip("model:N", title="口径"),
+                     alt.Tooltip("value:Q", title="坏账率", format=".2%")]).add_params(bhover),
+    ).properties(title="按发放季度的坏账率", height=280)
     right.altair_chart(bad, width="stretch")
 
 with tab2:
     d = csi[csi["quarter"] == quarter].sort_values("csi", ascending=False)
-    st.caption(f"Characteristic stability index of each scorecard feature in {quarter}, against the training years. "
-               "Features with many empty bins (e.g. the recoded channel field) read high; compare relative sizes.")
+    st.caption(f"{quarter} 评分卡各入模特征的 CSI（特征稳定性指数），和训练期比。"
+               "空箱多的变量（如改过编码的渠道 channel）会偏大，只看相对大小。")
     bars = alt.Chart(d).mark_bar(color=COLORS["scorecard"], cornerRadiusEnd=4, height=14).encode(
         x=alt.X("csi:Q", title="CSI", axis=alt.Axis(gridColor=GRID)),
         y=alt.Y("feature:N", sort="-x", title=None, axis=alt.Axis(labelLimit=220)),
-        tooltip=[alt.Tooltip("feature:N", title="Feature"), alt.Tooltip("csi:Q", title="CSI", format=".3f")])
+        tooltip=[alt.Tooltip("feature:N", title="特征"), alt.Tooltip("csi:Q", title="CSI", format=".3f")])
     rules = alt.Chart(pd.DataFrame({"v": [th["psi_watch"], th["psi_act"]]})).mark_rule(
         color=MUTED, strokeDash=[4, 3]).encode(x="v:Q")
     st.altair_chart(alt.layer(bars, rules).properties(height=28 * max(len(d), 1)), width="stretch")
     heat = alt.Chart(csi).mark_rect().encode(
         x=alt.X("quarter:O", title=None, axis=alt.Axis(labelAngle=-90, values=[x for x in quarters if x.endswith("Q1")])),
         y=alt.Y("feature:N", title=None, axis=alt.Axis(labelOverlap=False, labelLimit=220)),
-        color=alt.Color("csi:Q", title="CSI (capped at act line)",
+        color=alt.Color("csi:Q", title="CSI（到行动线封顶）",
                         scale=alt.Scale(domain=[0, th["psi_act"]], clamp=True, scheme="blues")),
-        tooltip=[alt.Tooltip("quarter:N", title="Quarter"), alt.Tooltip("feature:N", title="Feature"),
+        tooltip=[alt.Tooltip("quarter:N", title="季度"), alt.Tooltip("feature:N", title="特征"),
                  alt.Tooltip("csi:Q", title="CSI", format=".3f")])
-    st.altair_chart(heat.properties(title="CSI by quarter, all features", height=26 * csi["feature"].nunique()), width="stretch")
+    st.altair_chart(heat.properties(title="各特征按季度的 CSI", height=26 * csi["feature"].nunique()), width="stretch")
 
 with tab3:
-    st.caption("Out-of-time years, one row per strategy. fixed = trained once on the training years; no_crisis = same "
-               "but without crisis vintages; rolling = retrained every year on recent vintages; recal / policy = fixed "
-               "model with lagged Platt recalibration (policy applies the forbearance guard). "
-               f"Interval = bootstrap {th['ci']:.0%} CI.")
+    st.caption("跨期测试各年，每行一种用法。固定：训练期训练一次一直用；去掉危机：同样的老数据删掉危机年份；"
+               "滚动：每年用最近几年重训；再校准 / 再校准（带保护）：固定模型加滞后的 Platt 校准，后者在宽限占比过高时不校准、升级人工。"
+               f"区间是 bootstrap {th['ci']:.0%} 置信区间。")
+    variants = {"fixed": "固定", "no_crisis": "去掉危机", "rolling": "滚动", "recal": "再校准", "policy": "再校准（带保护）"}
     a = annual[annual["model"] == model].copy()
-    a["AUC (95% CI)"] = a.apply(lambda r: f"{r.auc:.3f} ({r.auc_lo:.3f}–{r.auc_hi:.3f})", axis=1)
+    a["variant"] = a["variant"].map(variants)
+    ci_col = f"AUC（{th['ci']:.0%} 区间）"
+    a[ci_col] = a.apply(lambda r: f"{r.auc:.3f} ({r.auc_lo:.3f}–{r.auc_hi:.3f})", axis=1)
     a["O/E"] = a["oe"].map(lambda x: f"{x:.2f}")
-    a["Predicted vs actual bad rate"] = a.apply(lambda r: f"{r.mean_pred:.2%} vs {r.bad_rate:.2%}", axis=1)
-    st.dataframe(a.rename(columns={"vintage_year": "Year", "variant": "Strategy", "n": "Loans", "bads": "Defaults"})
-                 [["Year", "Strategy", "Loans", "Defaults", "AUC (95% CI)", "O/E", "Predicted vs actual bad rate"]],
+    a["预测 vs 实际坏账率"] = a.apply(lambda r: f"{r.mean_pred:.2%} vs {r.bad_rate:.2%}", axis=1)
+    a["年份"] = a["vintage_year"].astype(str)
+    st.dataframe(a.rename(columns={"variant": "用法", "n": "贷款数", "bads": "违约数", "O/E": "实际/预测"})
+                 [["年份", "用法", "贷款数", "违约数", ci_col, "实际/预测", "预测 vs 实际坏账率"]],
                  hide_index=True, width="stretch")
     auc_y = alt.Chart(a).mark_line(point=True, strokeWidth=2).encode(
         x=alt.X("vintage_year:O", title=None, axis=alt.Axis(labelAngle=0)), y=alt.Y("auc:Q", title="AUC", scale=alt.Scale(zero=False),
                                                        axis=alt.Axis(gridColor=GRID)),
         color=alt.Color("variant:N", legend=alt.Legend(orient="top", title=None),
-                        scale=alt.Scale(domain=["fixed", "no_crisis", "rolling"], range=["#52514e", "#1baf7a", "#6250d6"])),
-        tooltip=["vintage_year:O", "variant:N", alt.Tooltip("auc:Q", format=".3f")])
-    st.altair_chart(auc_y.transform_filter(alt.FieldOneOfPredicate("variant", ["fixed", "no_crisis", "rolling"]))
-                    .properties(title=f"{MODELS[model]}: AUC by strategy", height=320), width="stretch")
+                        scale=alt.Scale(domain=["固定", "去掉危机", "滚动"], range=["#52514e", "#1baf7a", "#6250d6"])),
+        tooltip=[alt.Tooltip("vintage_year:O", title="年份"), alt.Tooltip("variant:N", title="用法"), alt.Tooltip("auc:Q", format=".3f")])
+    st.altair_chart(auc_y.transform_filter(alt.FieldOneOfPredicate("variant", ["固定", "去掉危机", "滚动"]))
+                    .properties(title=f"{MODELS[model]}：各用法的 AUC", height=320), width="stretch")
 
 with tab4:
-    st.caption("The quarterly aggregate table behind every chart (app/data/agg/quarterly.csv).")
+    st.caption("所有图背后的按季度汇总表（app/data/agg/quarterly.csv），列名保持英文，方便和代码对照。")
     st.dataframe(q.drop(columns="t"), hide_index=True, width="stretch")
-    st.download_button("Download quarterly.csv", (AGG / "quarterly.csv").read_bytes(), "quarterly.csv", "text/csv")
+    st.download_button("下载 quarterly.csv", (AGG / "quarterly.csv").read_bytes(), "quarterly.csv", "text/csv")
 
-st.caption("Source code and method: github.com/OliverOuyang/credit-risk-stability · Data: Freddie Mac Single-Family "
-           "Loan-Level Dataset, non-commercial research use. Only aggregated, non-reversible tables are published.")
+st.caption("代码和方法：github.com/OliverOuyang/credit-risk-stability · 数据：Freddie Mac Single-Family Loan-Level Dataset，"
+           "仅作非商业研究使用。只发布汇总后、不能还原到单笔贷款的表。")

@@ -10,9 +10,14 @@ from crs.target import ROOT
 APP = Path(__file__).resolve().parent
 
 
+def english(t, text):
+    """Chinese copy (*_zh.tmpl.md) keeps the list separator; English copy gets commas."""
+    return text if t.name.endswith("_zh.tmpl.md") else text.replace("、", ", ")
+
+
 def rendered():
     metrics = {k: json.loads((ROOT / "outputs" / f"{k}.json").read_text()) for k in ("metrics", "stability")}
-    return {t.with_name(t.name.replace(".tmpl", "")): render(t.read_text(encoding="utf-8"), metrics).replace("、", ", ")  # English copy: list separator
+    return {t.with_name(t.name.replace(".tmpl", "")): english(t, render(t.read_text(encoding="utf-8"), metrics))
             for t in sorted(APP.glob("*.tmpl.md"))}
 
 
