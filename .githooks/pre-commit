@@ -1,3 +1,7 @@
 #!/bin/sh
 # Data/privacy red line on staged files (enabled by `make setup`). Full `make check` runs in CI.
-exec uv run --quiet python -m checks.check_redline --staged
+# Exit 3 = some part not checked (e.g. no keyword blacklist): printed, commit allowed; CI judges it.
+uv run --quiet python -m checks.check_redline --staged
+rc=$?
+[ "$rc" -eq 3 ] && exit 0
+exit "$rc"

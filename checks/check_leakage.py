@@ -1,7 +1,8 @@
 """Leakage: model features must be known at origination; flag suspiciously strong single features."""
 import pandas as pd
 
-from checks.common import FRAME_META, ROOT, load_frame, load_yaml, main
+from checks import dmw
+from checks.common import FRAME_META, ROOT, load_frame, load_yaml
 
 ALLOW_KEYS = {"feature", "confirmed_by", "reason", "date"}
 
@@ -44,7 +45,7 @@ def run(root=ROOT, frame=None):
 
     frame = load_frame(root) if frame is None else frame
     if frame is None:
-        print("[leakage] note: model frame absent, column and single-feature AUC checks skipped")
+        dmw.skip("model frame absent: frame columns, single-feature AUC")
         return v
     for c in sorted(set(frame.columns) - FRAME_META - set(model)):
         v.append(f"model frame: column {c} is not a use:true origination feature in features.yaml")
@@ -62,4 +63,4 @@ def run(root=ROOT, frame=None):
 
 
 if __name__ == "__main__":
-    main("leakage", run())
+    dmw.finish("leakage", run())

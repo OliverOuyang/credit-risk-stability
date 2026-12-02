@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from checks.common import ROOT, load_yaml, main
+from checks import dmw
+from checks.common import ROOT, load_yaml
 from crs.target import ORIG_COLS, id_year, label, read_pipe
 
 FRAMES = ("data/interim/model_frame.parquet", "data/interim/stability_frame.parquet")
@@ -164,7 +165,7 @@ def run(root=ROOT, frames=None, raw_dir=None):
     if frames is None:
         frames = {f: pd.read_parquet(root / f) for f in FRAMES if (root / f).exists()}
     if not frames:
-        print("[data] note: no frames in data/interim, frame checks skipped")
+        dmw.skip("no frames in data/interim: frame reconciliation, ranges, missing rates")
     for name, frame in frames.items():
         print(f"[data] {name}: {len(frame)} rows checked")
         v += check_frame(name, frame, table, cfg, features, expected_years(root, name, table))
@@ -172,9 +173,9 @@ def run(root=ROOT, frames=None, raw_dir=None):
     if raw.exists():
         v += check_raw(raw, table)
     else:
-        print("[data] note: data/raw absent, raw row counts skipped")
+        dmw.skip("data/raw absent: raw row counts")
     return v
 
 
 if __name__ == "__main__":
-    main("data", run())
+    dmw.finish("data", run())

@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from checks.common import ROOT, load_frame, load_yaml, loan_quarter, main, quarter_months, yyyymm
+from checks import dmw
+from checks.common import ROOT, load_frame, load_yaml, loan_quarter, quarter_months, yyyymm
 
 ORDER = ["train", "valid", "test"]
 
@@ -61,7 +62,7 @@ def run(root=ROOT, frame=None):
 
     frame = load_frame(root) if frame is None else frame
     if frame is None:
-        print("[split] note: model frame absent, per-loan segment and censoring checks skipped")
+        dmw.skip("model frame absent: per-loan segment and censoring")
         return v
     print(f"[split] model frame checked: {len(frame)} rows, segments "
           f"{frame['segment'].value_counts().sort_index().to_dict()}")
@@ -90,4 +91,4 @@ def run(root=ROOT, frame=None):
 
 
 if __name__ == "__main__":
-    main("split", run())
+    dmw.finish("split", run())

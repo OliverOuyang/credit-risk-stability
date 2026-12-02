@@ -2067,6 +2067,28 @@
    }
   }
  },
+ "provenance": {
+  "code": "b4fd912510117272969aed9c1c3650f0e5c4c62b0f1eeb4bac13559e24d00c10",
+  "code_paths": [
+   "src"
+  ],
+  "commit": "c8d42c1921049849cd88090d99fc4c49b049c123",
+  "config": "a0c2d02be4d573028f77d380ffe71f7f6c5ebdbf8403e3e1842c4fb4a140f05a",
+  "config_names": [
+   "constants_allowlist",
+   "features",
+   "model",
+   "repro",
+   "split",
+   "stability",
+   "target"
+  ],
+  "data_manifest": "ab3330d93b2d71eae4a6b33cb986899e2e448666ea824a6725562963ed0b16dc",
+  "dirty": false,
+  "lock": "33a4d053f757d4cae4c9e54f0d05a0fb9a881a69c14221b3d987086837c63af3",
+  "runs": 1,
+  "seed": 20261127
+ },
  "psi_thresholds": [
   0.1,
   0.25

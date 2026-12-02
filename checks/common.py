@@ -1,6 +1,5 @@
 """Shared helpers for checks/. Each check exposes run(root, ...) -> list of violation strings."""
 from pathlib import Path
-import sys
 
 import pandas as pd
 import yaml
@@ -39,9 +38,3 @@ def loan_quarter(loan_id):
     y -= 100 if y > 2090 else 0  # shortcut: 2-digit year, valid 1991-2090
     return f"{y}Q{loan_id[4]}"
 
-
-def main(name, violations):
-    for v in violations:
-        print(f"[{name}] {v}", file=sys.stderr)
-    print(f"[{name}] {'FAIL ' + str(len(violations)) if violations else 'ok'}")
-    sys.exit(1 if violations else 0)

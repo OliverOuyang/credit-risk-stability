@@ -9,7 +9,8 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
-from crs.target import ROOT, load_cfg
+from checks import dmw
+from crs.target import PIPELINE_CONFIG, ROOT, load_cfg
 from crs.frame import NUMERIC, loan_quarter_index, quarter_index
 
 R = 6  # decimals kept in metrics files
@@ -245,6 +246,7 @@ def main(argv):
         return
     frame = pd.read_parquet(ROOT / "data" / "interim" / "model_frame.parquet")
     m, _ = run(frame, cfg, seed, cfg["evaluation"]["bootstrap_reps"])
+    m["provenance"] = dmw.provenance(ROOT, seed, runs=1, config_names=PIPELINE_CONFIG, code=["src"])
     (ROOT / "outputs" / "metrics.json").write_text(json.dumps(m, indent=1, sort_keys=True, ensure_ascii=False))
     (ROOT / "reports" / "figures").mkdir(parents=True, exist_ok=True)
     calibration_figure(m, ROOT / "reports" / "figures" / "calibration.png")

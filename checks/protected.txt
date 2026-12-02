@@ -1,0 +1,12 @@
+# Changes here need Oliver's confirmation on the Multica issue before merge (MULT-581, interim M3).
+# CI reads this list from the PR's base branch, so a PR can't loosen it. Lines: dir/ prefix or glob.
+config/
+checks/
+.github/workflows/
+outputs/dev_metrics_reference.json
+outputs/data_check_record.json
+# Result files: numbers in reports are checked against them, so a hand edit must not pass quietly.
+outputs/metrics.json
+outputs/stability.json
+docs/bad_counts_raw.md
+Makefile

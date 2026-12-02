@@ -1,0 +1,24 @@
+{
+ "commit": "c8d42c1921049849cd88090d99fc4c49b049c123",
+ "date": "2026-12-01",
+ "fingerprint": {
+  "code": "fefacb0e6986f0715e29e7db7212199eebd8af37bb96e8d4ac21c632bf32eb5c",
+  "code_paths": [
+   "checks",
+   "src"
+  ],
+  "config": "a842df5917df3ee2ec0f762d2e412c3bd44ecd2f6de4ee05ee43668d4b6647e2",
+  "config_names": "all",
+  "data_manifest": "ab3330d93b2d71eae4a6b33cb986899e2e448666ea824a6725562963ed0b16dc",
+  "lock": "33a4d053f757d4cae4c9e54f0d05a0fb9a881a69c14221b3d987086837c63af3"
+ },
+ "results": {
+  "data": "ok",
+  "leakage": "ok",
+  "numbers": "ok",
+  "redline": "not_checked",
+  "repro": "ok",
+  "split": "ok",
+  "training": "ok"
+ }
+}

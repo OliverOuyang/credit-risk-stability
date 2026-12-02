@@ -7,4 +7,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync
-      - run: make check
+      - name: 反向测试（合成数据，只验检查代码会报红，不代表数据检查过）
+        run: uv run pytest -q -k "rejects or catch or not_checked"
+      - name: 检查（没查成的项要被本机检查记录覆盖）
+        run: make check
+  protected:
+    # Interim M3 (MULT-581): red when the PR touches checks/protected.txt paths; merge only after Oliver confirms on Multica.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - name: 受保护文件改动要 Oliver 在 Multica 单上确认
+        run: uv run python -m checks.dmw protected --base origin/${{ github.base_ref }}

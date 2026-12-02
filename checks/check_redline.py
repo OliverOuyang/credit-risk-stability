@@ -11,7 +11,8 @@ import sys
 
 import pandas as pd
 
-from checks.common import ROOT, load_yaml, main
+from checks import dmw
+from checks.common import ROOT, load_yaml
 
 DATA_EXT = {".csv", ".tsv", ".parquet", ".feather", ".pkl", ".pickle", ".xlsx", ".xls", ".zip", ".gz", ".7z"}
 LOAN_FILE = re.compile(r"sample_(orig|perf|svcg)_|historical_data_")
@@ -27,7 +28,7 @@ MAX_RAW_ROWS = 20
 def blacklist():
     p = Path(os.environ.get("CRS_REDLINE_BLACKLIST", Path.home() / ".config/crs/redline_blacklist.txt"))
     if not p.exists():
-        print(f"[redline] note: keyword blacklist {p} not found, keyword check skipped", file=sys.stderr)
+        dmw.skip(f"keyword blacklist {p} not found: keyword check", key="blacklist")
         return []
     return [w.strip().lower() for w in p.read_text().splitlines() if w.strip() and not w.startswith("#")]
 
@@ -117,5 +118,5 @@ if __name__ == "__main__":
     if "--staged" in sys.argv:
         staged = git(ROOT, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z").decode()
         files = [f for f in staged.split("\0") if f]
-        main("redline", run(ROOT, files, read=lambda f: git(ROOT, "show", f":{f}")))
-    main("redline", run(ROOT, repo_files(ROOT)))
+        dmw.finish("redline", run(ROOT, files, read=lambda f: git(ROOT, "show", f":{f}")))
+    dmw.finish("redline", run(ROOT, repo_files(ROOT)))

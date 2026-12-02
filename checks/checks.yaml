@@ -1,0 +1,19 @@
+# `make check` runs these through checks/dmw.py (skill data-model-workflow, MULT-581).
+# Exit codes: 0 ok, 1 problem, 3 not checked. Not checked passes only when outputs/data_check_record.json
+# (written by `make check-record` on the machine with data) covers it and data manifest + config still match.
+checks:
+  leakage: checks.check_leakage
+  split: checks.check_split
+  repro: checks.check_repro
+  numbers: checks.check_numbers
+  redline: checks.check_redline
+  data: checks.check_data
+  training: checks.check_training
+record: outputs/data_check_record.json
+# Code whose change makes the record stale, like data and config (MULT-581 review: a silent filter in src/ must not stay covered).
+code: [src, checks]
+# Not checked anywhere yet, allowed to pass per skip reason (check: {skip key: reason}); listed in every run.
+# Each entry needs Oliver's confirmation written into the reason (issue + date). checks/ is protected.
+accepted_gaps:
+  redline:
+    blacklist: 关键词黑名单 ~/.config/crs/redline_blacklist.txt 还没建，本机和 CI 都没查过关键词（MULT-581 待 Oliver 定）
