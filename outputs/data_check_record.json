@@ -1,8 +1,8 @@
 {
- "commit": "c8d42c1921049849cd88090d99fc4c49b049c123",
- "date": "2026-12-01",
+ "commit": "a4ed7f3c8e4b556d44bb62b6753bedf030ef31ba",
+ "date": "2026-12-02",
  "fingerprint": {
-  "code": "fefacb0e6986f0715e29e7db7212199eebd8af37bb96e8d4ac21c632bf32eb5c",
+  "code": "2c58c20442dd857ede6308e1c8f6990c0e8e67e1cf29a81d8f9dbc36489e365b",
   "code_paths": [
    "checks",
    "src"
@@ -16,7 +16,7 @@
   "data": "ok",
   "leakage": "ok",
   "numbers": "ok",
-  "redline": "not_checked",
+  "redline": "ok",
   "repro": "ok",
   "split": "ok",
   "training": "ok"

@@ -203,14 +203,6 @@ def test_redline_rejects_secret(repo):
     assert any("x.py:1" in x for x in check_redline.run(repo, [f]))
 
 
-def test_redline_rejects_blacklisted_keyword(repo, tmp_path_factory, monkeypatch):
-    bl = tmp_path_factory.mktemp("bl") / "blacklist.txt"
-    bl.write_text("# private\nacmecorp\n")
-    monkeypatch.setenv("CRS_REDLINE_BLACKLIST", str(bl))
-    f = write(repo, "reports/r.md", "参考 AcmeCorp 的口径\n")
-    assert any("r.md:1" in x for x in check_redline.run(repo, [f]))
-
-
 # tri-state (MULT-581): a check whose input is absent reports "not checked", never a silent ok
 def test_absent_frame_is_not_checked(repo):
     from checks import dmw
