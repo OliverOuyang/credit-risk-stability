@@ -1,0 +1,10 @@
+<!-- Template: edit app/summary.tmpl.md, then `PYTHONPATH=src uv run python app/render_copy.py`. Every number is a placeholder rendered from outputs/stability.json, outputs/metrics.json or config/; tests/test_app.py fails if app/summary.md is stale. -->
+
+**Summary.** Two origination-time default models — a WOE scorecard and a LightGBM challenger — were trained once on 2005Q1–2010Q4 Freddie Mac vintages and then monitored quarter by quarter on 78 vintages up to 2024Q2. Default = 90+ days delinquent or foreclosure within 24 months.
+
+- **Drift alarms need a recent baseline.** Against the training years, scorecard PSI is above the 0.25 action line in 26 of 30 test quarters, driven mainly by interest rates (mean test-period CSI 4.66). Compared with the four quarters before each yearly deployment, the action rule fires only in 2019Q4, 2020Q3, 2020Q4, 2022Q3, 2022Q4 — the refinance wave and the rate hikes.
+- **Ranking decays, partly because of the crisis years in training.** Retraining every year beats the frozen scorecard significantly in 2017, 2018, 2021, 2022, 2023, 2024; simply dropping the crisis vintages from the old training set already wins in 2018, 2019, 2022, 2023, 2024.
+- **Both frozen models over-predict default.** Outside the crisis and COVID periods, observed / expected defaults is 0.54 for the scorecard and 0.41 for LightGBM. Recalibrating on the latest mature vintage (three years back) brings it into the 0.8–1.25 band only in 2017 (whose reference year sits in the validation period), so the recommendation is a yearly retrain without crisis vintages, not recalibration alone.
+- **Read the 2019–2020 drop with care.** Loans that later entered COVID forbearance are excluded from the main sample, which lowers the observed bad rate (2019 vintage: 0.24% excluded vs 4.64% if kept, when forbearance delinquencies count as defaults); part of the AUC drop is this selection effect.
+
+Every number on this page comes from aggregated tables (`app/data/agg/`) and the project config; no loan-level data is used or published.
