@@ -4,4 +4,4 @@ MULT-414,0.4,1,0,0,0,0,"仓库没绑到 Multica 工作区，repo checkout 失败
 MULT-415,0.4,1,0,,0,0,"multica 服务器 TLS 握手超时，加 GODEBUG=tlsmlkem=0 恢复；github 直连 SSL 失败走本机代理；合成开发子集里 set 顺序随哈希变，两次结果不一致，被 check_repro 拦下后改成固定顺序；数据量单机 3 分钟跑完，没切 Colab",
 MULT-416,3.5,1,0,,1,0,"本机负载 400+，建全年份表 13 分钟、稳定性分析每次约 25 分钟；后台命令被自设 10 分钟上限杀掉一次；numpy 布尔值写 JSON 报错重跑一次；以训练期为基准的 PSI 规则常亮，加同比 PSI 后重跑",
 MULT-567,1.2,1,0,,0,0,"重跑 make model 约 21 分钟超过单次命令 10 分钟上限，改后台跑再前台轮询等完；原始数据从主线目录拷 7.3G 进副本",
-MULT-417,1.0,1,0,,0,0,"Altair 阴影带和折线共用 color 比例尺，线全变灰，截图才发现，改用 fill 通道；汇总表没有批准率，本机也没有原始数据，批准率留到业务结论定 cutoff 后再补；streamlit 不进 uv.lock，用 app/requirements.txt",
+MULT-417,1.6,2,1,7,0,0,"Altair 阴影带和折线共用 color 比例尺，线全变灰，截图才发现，改用 fill 通道；汇总表没有批准率，本机也没有原始数据，批准率留到业务结论定 cutoff 后再补；streamlit 不进 uv.lock，用 app/requirements.txt；顾问加首审 2 条必须改（摘要建议说过头、漏疫情年份；.py 写死配置数字）5 条建议，一轮改完",
