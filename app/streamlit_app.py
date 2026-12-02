@@ -204,7 +204,7 @@ sel_t = row["t"]
 tab1, tab2, tab3, tab4 = st.tabs(["趋势", "特征漂移（CSI）", "按年回测", "数据表"])
 
 with tab1:
-    st.caption("阴影：金融危机发放年份（深）和疫情宽限期发放年份（浅）。竖虚线：当前选中的季度。")
+    st.caption("阴影：金融危机发放年份（更显眼）和疫情宽限期发放年份（更淡）。竖虚线：当前选中的季度。")
     left, right = st.columns(2)
     left.container(border=True).altair_chart(
         line_chart(q, long_by_model(q, "psi"), sel_t, "PSI（对训练期，对数刻度）", ".2f", log=True,
