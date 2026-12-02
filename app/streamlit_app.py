@@ -39,7 +39,21 @@ def thresholds():
     consts = yaml.safe_load((ROOT / "config" / "constants_allowlist.yaml").read_text(encoding="utf-8"))["constants"]
     psi = next(c["values"] for c in consts if c.get("id") == "psi")
     stab = yaml.safe_load((ROOT / "config" / "stability.yaml").read_text(encoding="utf-8"))
-    return {"psi_watch": psi[0], "psi_act": psi[1], "oe_band": stab["rules"]["oe_band"]}
+    target = yaml.safe_load((ROOT / "config" / "target.yaml").read_text(encoding="utf-8"))
+    model = yaml.safe_load((ROOT / "config" / "model.yaml").read_text(encoding="utf-8"))
+    return {"psi_watch": psi[0], "psi_act": psi[1], "oe_band": stab["rules"]["oe_band"],
+            "consecutive": stab["rules"]["consecutive_quarters"], "months": target["performance_months"],
+            "ci": model["evaluation"]["ci_level"]}
+
+
+def r1_fires(q, i, col, act, k):
+    """R1 (reports/stability.md): PSI against the pre-deployment window above the act line for k consecutive
+    quarters of the same deployment year. Mirrors the stability analysis; tests/test_app.py checks that both
+    flag the same quarters."""
+    if i - k + 1 < 0:
+        return False
+    w = q.iloc[i - k + 1:i + 1]
+    return bool(w["quarter"].str[:4].nunique() == 1 and (w[col] > act).all())
 
 
 def long_by_model(q, col):
@@ -127,18 +141,28 @@ psi = row[f"psi_{model}"]
 k[0].metric("PSI vs training years", fmt_num(psi, ".3f"), delta(psi, pv(f"psi_{model}"), ".3f"), delta_color="inverse",
             help="Score distribution shift against the training years. Dashed lines on the chart are the watch / act thresholds.")
 ref = row[f"psi_ref_rolling_{model}"]
-k[1].metric("PSI vs 4 quarters before deployment", fmt_num(ref, ".3f", "test only"),
-            delta(ref, pv(f"psi_ref_rolling_{model}"), ".3f"), delta_color="inverse",
-            help="The yearly-retrained model's score shift against all applications in the 4 quarters before it went live. Only defined in the test period.")
+new_year = quarter.endswith("Q1")  # a new yearly model and a new reference window start every Q1
+k[1].metric("PSI vs year before deployment", fmt_num(ref, ".3f", "test only"),
+            None if new_year else delta(ref, pv(f"psi_ref_rolling_{model}"), ".3f"), delta_color="inverse",
+            help="The yearly-retrained model's score shift against all applications in the year before it went live "
+                 "(fixed design choice, not a config setting). Only defined in the test period. No change is shown in Q1: "
+                 "the model and its reference window are replaced, so the previous quarter is not comparable.")
 auc = row[f"auc_{model}"]
 k[2].metric("AUC", fmt_num(auc, ".3f", "—"), delta(auc, pv(f"auc_{model}"), ".3f"),
             help="Ranking power of the frozen model on this vintage (0.5 = random). Blank when the quarter has too few defaults.")
 k[3].metric("Bad rate", fmt_num(row["bad_rate"], ".2%"), delta(row["bad_rate"], pv("bad_rate"), ".2%"), delta_color="inverse",
-            help="Share of loans 90+ days delinquent or in foreclosure within 24 months; forbearance-flagged loans excluded. "
+            help=f"Share of loans 90+ days delinquent or in foreclosure within {th['months']} months; forbearance-flagged loans excluded. "
                  f"Including them: {fmt_num(row['bad_rate_incl_assisted'], '.2%')}.")
 oe = row[f"oe_{model}"]
 k[4].metric("Observed / expected", fmt_num(oe, ".2f"), delta(oe, pv(f"oe_{model}"), ".2f"), delta_color="off",
             help="Actual defaults divided by predicted defaults; below 1 means the model over-predicts risk.")
+if not pd.isna(ref):
+    if r1_fires(q, i, f"psi_ref_rolling_{model}", th["psi_act"], th["consecutive"]):
+        st.error(f"Drift rule R1 fires: PSI against the year before deployment has been above {th['psi_act']} for "
+                 f"{th['consecutive']} consecutive quarters. Action: investigate the cause, not an automatic retrain.", icon="🚨")
+    elif ref > th["psi_act"]:
+        st.warning(f"PSI is above {th['psi_act']} this quarter, but R1 only fires after {th['consecutive']} consecutive "
+                   "quarters above the line; one quarter alone is not an action signal.", icon="⚠️")
 st.info("Approval rate at a policy cutoff will be added once the cutoff is set in the business-conclusion step. "
         "The dataset holds funded loans only, so rejected applicants cannot be evaluated.", icon="ℹ️")
 
@@ -149,11 +173,11 @@ with tab1:
     st.caption("Shaded: 2008 crisis vintages (darker) and COVID forbearance vintages. Dotted vertical line: selected quarter.")
     left, right = st.columns(2)
     left.altair_chart(line_chart(q, long_by_model(q, "psi"), sel_t, "PSI vs training years (log scale)", ".2f", log=True,
-                                 refs=[(th["psi_watch"], f"watch {th['psi_watch']}"), (th["psi_act"], f"act {th['psi_act']}")]), use_container_width=True)
+                                 refs=[(th["psi_watch"], f"watch {th['psi_watch']}"), (th["psi_act"], f"act {th['psi_act']}")]), width="stretch")
     right.altair_chart(line_chart(q, long_by_model(q, "auc"), sel_t, "AUC (frozen model)", ".2f"),
-                       use_container_width=True)
+                       width="stretch")
     left.altair_chart(line_chart(q, long_by_model(q, "oe"), sel_t, "Observed / expected defaults", ".2f",
-                                 refs=[(th["oe_band"][0], f"tolerance {th['oe_band'][0]}"), (th["oe_band"][1], f"tolerance {th['oe_band'][1]}")]), use_container_width=True)
+                                 refs=[(th["oe_band"][0], f"tolerance {th['oe_band'][0]}"), (th["oe_band"][1], f"tolerance {th['oe_band'][1]}")]), width="stretch")
     br = pd.concat([q[["quarter", "t"]].assign(value=q["bad_rate"], model="Forbearance excluded"),
                     q[["quarter", "t"]].assign(value=q["bad_rate_incl_assisted"], model="Forbearance included")])
     bands, rule = base_layers(q, sel_t)
@@ -170,7 +194,7 @@ with tab1:
             tooltip=[alt.Tooltip("quarter:N", title="Quarter"), alt.Tooltip("model:N", title="Sample"),
                      alt.Tooltip("value:Q", title="Bad rate", format=".2%")]).add_params(bhover),
     ).properties(title="Bad rate by origination quarter", height=280)
-    right.altair_chart(bad, use_container_width=True)
+    right.altair_chart(bad, width="stretch")
 
 with tab2:
     d = csi[csi["quarter"] == quarter].sort_values("csi", ascending=False)
@@ -182,7 +206,7 @@ with tab2:
         tooltip=[alt.Tooltip("feature:N", title="Feature"), alt.Tooltip("csi:Q", title="CSI", format=".3f")])
     rules = alt.Chart(pd.DataFrame({"v": [th["psi_watch"], th["psi_act"]]})).mark_rule(
         color=MUTED, strokeDash=[4, 3]).encode(x="v:Q")
-    st.altair_chart(alt.layer(bars, rules).properties(height=28 * max(len(d), 1)), use_container_width=True)
+    st.altair_chart(alt.layer(bars, rules).properties(height=28 * max(len(d), 1)), width="stretch")
     heat = alt.Chart(csi).mark_rect().encode(
         x=alt.X("quarter:O", title=None, axis=alt.Axis(labelAngle=-90, values=[x for x in quarters if x.endswith("Q1")])),
         y=alt.Y("feature:N", title=None, axis=alt.Axis(labelOverlap=False, labelLimit=220)),
@@ -190,19 +214,20 @@ with tab2:
                         scale=alt.Scale(domain=[0, th["psi_act"]], clamp=True, scheme="blues")),
         tooltip=[alt.Tooltip("quarter:N", title="Quarter"), alt.Tooltip("feature:N", title="Feature"),
                  alt.Tooltip("csi:Q", title="CSI", format=".3f")])
-    st.altair_chart(heat.properties(title="CSI by quarter, all features", height=26 * csi["feature"].nunique()), use_container_width=True)
+    st.altair_chart(heat.properties(title="CSI by quarter, all features", height=26 * csi["feature"].nunique()), width="stretch")
 
 with tab3:
     st.caption("Out-of-time years, one row per strategy. fixed = trained once on the training years; no_crisis = same "
                "but without crisis vintages; rolling = retrained every year on recent vintages; recal / policy = fixed "
-               "model with lagged Platt recalibration (policy applies the forbearance guard). Interval = bootstrap 95% CI.")
+               "model with lagged Platt recalibration (policy applies the forbearance guard). "
+               f"Interval = bootstrap {th['ci']:.0%} CI.")
     a = annual[annual["model"] == model].copy()
     a["AUC (95% CI)"] = a.apply(lambda r: f"{r.auc:.3f} ({r.auc_lo:.3f}–{r.auc_hi:.3f})", axis=1)
     a["O/E"] = a["oe"].map(lambda x: f"{x:.2f}")
     a["Predicted vs actual bad rate"] = a.apply(lambda r: f"{r.mean_pred:.2%} vs {r.bad_rate:.2%}", axis=1)
     st.dataframe(a.rename(columns={"vintage_year": "Year", "variant": "Strategy", "n": "Loans", "bads": "Defaults"})
                  [["Year", "Strategy", "Loans", "Defaults", "AUC (95% CI)", "O/E", "Predicted vs actual bad rate"]],
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
     auc_y = alt.Chart(a).mark_line(point=True, strokeWidth=2).encode(
         x=alt.X("vintage_year:O", title=None, axis=alt.Axis(labelAngle=0)), y=alt.Y("auc:Q", title="AUC", scale=alt.Scale(zero=False),
                                                        axis=alt.Axis(gridColor=GRID)),
@@ -210,11 +235,11 @@ with tab3:
                         scale=alt.Scale(domain=["fixed", "no_crisis", "rolling"], range=["#52514e", "#1baf7a", "#6250d6"])),
         tooltip=["vintage_year:O", "variant:N", alt.Tooltip("auc:Q", format=".3f")])
     st.altair_chart(auc_y.transform_filter(alt.FieldOneOfPredicate("variant", ["fixed", "no_crisis", "rolling"]))
-                    .properties(title=f"{MODELS[model]}: AUC by strategy", height=320), use_container_width=True)
+                    .properties(title=f"{MODELS[model]}: AUC by strategy", height=320), width="stretch")
 
 with tab4:
     st.caption("The quarterly aggregate table behind every chart (app/data/agg/quarterly.csv).")
-    st.dataframe(q.drop(columns="t"), hide_index=True, use_container_width=True)
+    st.dataframe(q.drop(columns="t"), hide_index=True, width="stretch")
     st.download_button("Download quarterly.csv", (AGG / "quarterly.csv").read_bytes(), "quarterly.csv", "text/csv")
 
 st.caption("Source code and method: github.com/OliverOuyang/credit-risk-stability · Data: Freddie Mac Single-Family "
