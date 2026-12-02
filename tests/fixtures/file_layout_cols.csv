@@ -1,0 +1,68 @@
+# https://www.freddiemac.com/fmac-resources/research/pdf/file_layout_july_2026.xlsx downloaded 2026-12-02; July 2026 file, last modified 2026-10-05
+file,position,field_name
+orig,0,Classic FICO®
+orig,1,First Payment Date
+orig,2,First Time Homebuyer Indicator
+orig,3,Maturity Date
+orig,4,Metropolitan Statistical Area (MSA) Or Metropolitan Division
+orig,5,Mortgage Insurance Percentage (MI %)
+orig,6,Number of Units
+orig,7,Occupancy Status
+orig,8,Original Combined Loan-to-Value (CLTV)
+orig,9,Original Debt-to-Income (DTI) Ratio
+orig,10,Original UPB
+orig,11,Original Loan-to-Value (LTV)
+orig,12,Original Interest Rate
+orig,13,Channel
+orig,14,Prepayment Penalty Indicator
+orig,15,Amortization Type
+orig,16,Property State
+orig,17,Property Type
+orig,18,Postal Code
+orig,19,Loan Identifier
+orig,20,Loan Purpose
+orig,21,Original Loan Term
+orig,22,Number of Borrowers
+orig,23,Seller Name
+orig,24,Super Conforming Flag
+orig,25,Pre-HARP Loan Sequence Number
+orig,26,Special Eligibility Program
+orig,27,HARP Indicator
+orig,28,Property Valuation Method
+orig,29,Interest Only (I/O) Indicator
+orig,30,VantageScore® 4.0
+perf,0,Loan Identifier
+perf,1,Period
+perf,2,Current Actual UPB
+perf,3,Current Loan Delinquency Status
+perf,4,Loan Age
+perf,5,Remaining Months to Legal Maturity
+perf,6,Underwriting Defect and Major Servicing Defect Settlement Date
+perf,7,Modification Flag
+perf,8,Zero Balance Code
+perf,9,Zero Balance Effective Date
+perf,10,Current Interest Rate
+perf,11,Current Non-Interest Bearing UPB
+perf,12,Due Date of Last Paid Installment (DDLPI)
+perf,13,MI Recoveries
+perf,14,Net Sales Proceeds
+perf,15,Non MI Recoveries
+perf,16,Total Expenses
+perf,17,Legal Costs
+perf,18,Maintenance and Preservation Costs
+perf,19,Taxes and Insurance
+perf,20,Miscellaneous Expenses
+perf,21,Actual Loss
+perf,22,Cumulative Modification Costs
+perf,23,Interest Rate Step Indicator
+perf,24,Payment Deferral Flag
+perf,25,Estimated Loan-to-Value (ELTV)
+perf,26,Zero Balance Removal UPB
+perf,27,Delinquent Accrued Interest
+perf,28,Delinquency Due to Disaster
+perf,29,Borrower Assistance Plan
+perf,30,Current Period Modification Costs
+perf,31,Current Interest Bearing UPB
+perf,32,Mortgage Insurance Cancellation Indicator
+perf,33,Servicer Name
+perf,34,Bankruptcy Cramdown Costs

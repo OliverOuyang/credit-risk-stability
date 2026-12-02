@@ -185,6 +185,14 @@ def test_rejects_extra_raw_year(repo):
     assert any("vintage 2011" in x for x in v) and not any("vintage 2010" in x for x in v)
 
 
+def test_rejects_loan_filed_under_another_year(repo):
+    raw = repo / "raw" / "sample_2012"  # train ends 2010, so frame.py never reads 2012 for it
+    raw.mkdir(parents=True)
+    (raw / "sample_orig_2012.txt").write_text("|".join(["x"] * 19 + [lid(1)] + ["x"] * 11) + "\n")
+    v = check_data.run(repo, {}, raw_dir=repo / "raw")
+    assert any("segment train sit in sample_2012" in x for x in v)
+
+
 def test_rejects_absent_range_column(repo):
     assert any("range-checked column classic_fico" in v for v in run(repo, frame().drop(columns="classic_fico")))
 

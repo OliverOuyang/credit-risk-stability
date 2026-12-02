@@ -5,6 +5,8 @@
 allow_paths:
   - docs/workflow_log.csv
   - app/data/agg/*.csv
+  # 官方字段布局表，只有字段名和位置，不含贷款数据（MULT-657）
+  - tests/fixtures/file_layout_cols.csv
 agg:
   glob: app/data/agg/*.csv
   count_column: n
