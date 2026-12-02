@@ -63,6 +63,10 @@ if __name__ == "__main__":
     import sys
     # --all: every labelled vintage incl. the gap years (stability analysis); segment = split segment or "gap".
     wide = "--all" in sys.argv
+    from checks import dmw
+    drift = dmw.verify_manifest(ROOT / "data" / "manifest.sha256", ROOT / "data" / "raw")
+    if drift:  # build only from the data the committed manifest names; a new download needs `make manifest` first
+        sys.exit("raw data differs from data/manifest.sha256:\n" + "\n".join(drift))
     out = ROOT / "data" / "interim" / ("stability_frame.parquet" if wide else "model_frame.parquet")
     out.parent.mkdir(parents=True, exist_ok=True)
     s = load_cfg("stability")["span"] if wide else None

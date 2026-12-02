@@ -12,6 +12,9 @@ PERF_COLS = {0: "loan_id", 1: "period", 3: "dlq", 4: "loan_age", 8: "zbc",
              24: "deferral", 28: "disaster", 29: "assistance"}
 ORIG_COLS = {1: "first_payment_date", 19: "loan_id"}
 
+# Config files the pipeline reads; their parsed hash goes into result provenance (check-only configs excluded).
+PIPELINE_CONFIG = ["constants_allowlist", "features", "model", "repro", "split", "stability", "target"]
+
 
 def load_cfg(name):
     return yaml.safe_load((ROOT / "config" / f"{name}.yaml").read_text())

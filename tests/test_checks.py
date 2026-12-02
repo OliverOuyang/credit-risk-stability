@@ -209,3 +209,12 @@ def test_redline_rejects_blacklisted_keyword(repo, tmp_path_factory, monkeypatch
     monkeypatch.setenv("CRS_REDLINE_BLACKLIST", str(bl))
     f = write(repo, "reports/r.md", "参考 AcmeCorp 的口径\n")
     assert any("r.md:1" in x for x in check_redline.run(repo, [f]))
+
+
+# tri-state (MULT-581): a check whose input is absent reports "not checked", never a silent ok
+def test_absent_frame_is_not_checked(repo):
+    from checks import dmw
+    dmw._skipped.clear()
+    assert check_leakage.run(repo) == [] and check_split.run(repo) == []
+    assert len(dmw._skipped) == 2
+    dmw._skipped.clear()

@@ -11,7 +11,8 @@ from sklearn.linear_model import LogisticRegression
 
 from crs.frame import NUMERIC, loan_quarter_index, quarter_index
 from crs.model import R, Woe, auc_ks, features, fit_lightgbm, fit_scorecard, interval
-from crs.target import ROOT, load_cfg
+from checks import dmw
+from crs.target import PIPELINE_CONFIG, ROOT, load_cfg
 
 MODELS = ("scorecard", "lightgbm")
 EPS = 1e-4  # floor for empty bins in PSI/CSI; an empty bin then adds about share * ln(share / 1e-4)
@@ -351,7 +352,8 @@ def main():
            "periods": pooled_periods(wide, preds, sc_bins, base, level),
            "csi_peak": {r.feature: {"csi": r.csi, "quarter": r.quarter} for r in csi_peak.itertuples()},
            "csi_mean_test": {c: round(float(v), R) for c, v in
-                             csi[csi.quarter.isin(test_q.quarter)].groupby("feature")["csi"].mean().items()}}
+                             csi[csi.quarter.isin(test_q.quarter)].groupby("feature")["csi"].mean().items()},
+           "provenance": dmw.provenance(ROOT, seed, runs=1, config_names=PIPELINE_CONFIG)}
     (ROOT / "outputs" / "stability.json").write_text(json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False))
 
     agg = ROOT / "app" / "data" / "agg"

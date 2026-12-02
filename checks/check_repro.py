@@ -1,10 +1,14 @@
-"""Reproducibility: locked deps; dev-subset metrics identical across two runs and to the committed reference.
+"""Reproducibility: locked deps; result files carry provenance that still matches the current data manifest,
+pipeline config and lock (dmw.provenance); dev-subset metrics identical across two runs and to the committed reference.
 Raw files are verified separately by `make verify-raw` (re-hash vs data/manifest.sha256)."""
 import json
 import subprocess
 from pathlib import Path
 
-from checks.common import ROOT, load_yaml, main
+from checks import dmw
+from checks.common import ROOT, load_yaml
+
+RESULTS = ["outputs/metrics.json", "outputs/stability.json"]
 
 
 def flatten(d, prefix=""):
@@ -32,6 +36,12 @@ def run(root=ROOT):
     v = [] if (root / "uv.lock").exists() else ["uv.lock missing: dependency versions are not locked"]
     if "seed" not in cfg:
         v.append("repro.yaml: seed missing")
+    for name in RESULTS:
+        p = root / name
+        if not p.exists():
+            dmw.skip(f"{name} absent: provenance")
+            continue
+        v += [f"{name}: {s} (rerun the pipeline)" for s in dmw.stale(json.loads(p.read_text()).get("provenance"), root)]
     if not cfg.get("dev_command"):
         return v
     out = root / cfg["dev_output"]
@@ -49,4 +59,4 @@ def run(root=ROOT):
 
 
 if __name__ == "__main__":
-    main("repro", run())
+    dmw.finish("repro", run())

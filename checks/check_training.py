@@ -3,14 +3,15 @@ training_checks. Reads the "training" block model.py writes into outputs/metrics
 import json
 from pathlib import Path
 
-from checks.common import ROOT, load_yaml, main
+from checks import dmw
+from checks.common import ROOT, load_yaml
 
 
 def run(root=ROOT):
     root = Path(root)
     p = root / "outputs" / "metrics.json"
     if not p.exists():
-        print("[training] note: outputs/metrics.json absent, skipped")
+        dmw.skip("outputs/metrics.json absent")
         return []
     t = json.loads(p.read_text()).get("training")
     if t is None:
@@ -36,4 +37,4 @@ def run(root=ROOT):
 
 
 if __name__ == "__main__":
-    main("training", run())
+    dmw.finish("training", run())

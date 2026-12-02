@@ -1,4 +1,4 @@
-.PHONY: setup manifest verify-raw bad-counts frame stability-frame model stability report test check all
+.PHONY: setup manifest verify-raw bad-counts frame stability-frame model stability report test check check-record all
 
 setup:
 	uv sync
@@ -8,9 +8,9 @@ setup:
 manifest:
 	cd data/raw && find . -type f ! -name '.*' | sort | xargs shasum -a 256 > ../manifest.sha256
 
-# Re-hash local raw files; fails if they drifted from the committed manifest.
-verify-raw: manifest
-	git diff --exit-code data/manifest.sha256
+# Re-hash local raw files; fails if they drifted from the committed manifest (frame.py runs the same check).
+verify-raw:
+	uv run python -m checks.dmw verify-manifest data/manifest.sha256 data/raw
 
 bad-counts:
 	PYTHONPATH=src uv run python -m crs.target data/raw > docs/bad_counts_raw.md
@@ -37,10 +37,13 @@ report:
 test:
 	uv run pytest -q
 
-CHECKS := leakage split repro numbers redline data training
-
-# Runs every check (no early stop) and fails if any failed.
+# Runs every check in checks/checks.yaml (no early stop). Fails on any problem, and on any "not checked"
+# item that outputs/data_check_record.json does not cover.
 check: test
-	@fail=0; for c in $(CHECKS); do PYTHONPATH=src uv run python -m checks.check_$$c || fail=1; done; exit $$fail
+	PYTHONPATH=src uv run python -m checks.dmw run
 
-all: manifest bad-counts frame stability-frame model stability report check
+# On the machine with data: every check must really run; writes outputs/data_check_record.json (commit it).
+check-record: test
+	PYTHONPATH=src uv run python -m checks.dmw run --write-record
+
+all: verify-raw bad-counts frame stability-frame model stability report check-record

@@ -37,7 +37,15 @@ make check
 
 ## 硬检查（`make check`）
 
-`make check` 跑测试和 `checks/` 下 7 个检查，任何一个不过就退出码 1 并列出违规位置；GitHub Actions 每次 push 和 PR 都跑。`make setup` 启用提交钩子，提交前对暂存文件跑红线检查。
+`make check` 跑测试和 `checks/checks.yaml` 里的 7 个检查，任何一个不过就退出码 1 并列出违规位置；GitHub Actions 每次 push 和 PR 都跑。`make setup` 启用提交钩子，提交前对暂存文件跑红线检查。
+
+检查用的公共库是 `checks/dmw.py`（来自 oliver-agent-kit 的 skill `data-model-workflow`，不要直接改这份拷贝）：
+
+- 每个检查有三种结果：通过（0）、有问题（1）、没查成（3，比如 CI 上没有建模表）。没查成不会当通过。
+- 有数据的机器上跑 `make check-record`：所有检查都真跑一遍，写 `outputs/data_check_record.json`（数据指纹、配置哈希、提交、各项结果），提交进仓库。CI 上没查成的项，只有这份记录还对得上当前数据和配置才算过，否则红：「本机重跑 `make check-record`」。
+- `outputs/metrics.json`、`stability.json` 带 `provenance`（数据指纹、流水线配置哈希、提交、依赖锁、种子、跑了几次），`check_repro` 核对它和当前一致。`crs.frame` 建表前先校验原始数据和 `data/manifest.sha256` 一致；换数据要先 `make manifest` 再提交。
+- CI 先跑反向测试（合成数据，只证明检查代码会报红，不代表数据检查过）。
+- `checks/protected.txt` 里的路径（`config/`、`checks/`、参考指标等）在 PR 里有改动，CI 的 protected 任务就红，要 Oliver 在 Multica 单上确认后再合（临时办法，MULT-581）。
 
 | 检查 | 拦什么 | 放行名单 |
 | --- | --- | --- |
@@ -50,7 +58,7 @@ make check
 | `check_training` | LightGBM 早停没触发或停得过早；训练段和验证段 AUC 差距超限；LightGBM 的差距比评分卡大太多（过拟合） | 阈值在 `config/model.yaml` 的 `training_checks` |
 
 - 建模表约定：`data/interim/model_frame.parquet`，一行一笔贷款，列为特征加 `loan_id`、`segment`、`bad`、`first_payment_date` 等（见 `checks/common.py`）。有这个文件时，防泄漏和时间切分检查会连数据一起查。
-- 有数据才查：`check_data` 的建模表对账、取值范围、缺失率和原始行数要本机有 `data/interim`、`data/raw`。CI 没有这两样，只跑标签规则用例并打一行 note，所以 CI 绿不代表数据体检全过。
+- 有数据才查：`check_data` 的建模表对账、取值范围、缺失率和原始行数要本机有 `data/interim`、`data/raw`。CI 没有这两样，这几项报「没查成」，靠检查记录覆盖。
 - 原始文件指纹：`make verify-raw` 重算 sha256 并和 `data/manifest.sha256` 比对。
 - 关键词黑名单不进仓库，放本机 `~/.config/crs/redline_blacklist.txt`（或环境变量 `CRS_REDLINE_BLACKLIST`），一行一个词。
 
