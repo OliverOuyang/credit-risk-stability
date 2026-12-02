@@ -1,9 +1,8 @@
-"""Data and privacy red line: no raw/row-level loan data, notebook outputs, loan ids, secrets or
-blacklisted keywords in anything committed. Runs on staged files (pre-commit) or all repo files."""
+"""Data and privacy red line: no raw/row-level loan data, notebook outputs, loan ids or secrets
+in anything committed (keyword blacklist dropped by Oliver, MULT-581 2026-12-02). Runs on staged files (pre-commit) or all repo files."""
 from fnmatch import fnmatch
 import io
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -23,14 +22,6 @@ SECRETS = [re.compile(p) for p in (
     r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")]
 RAW_ROW = re.compile(r"^[^|\s]*(\|[^|]*){19,}$")  # >= 20 pipe-separated fields: Freddie raw layout
 MAX_RAW_ROWS = 20
-
-
-def blacklist():
-    p = Path(os.environ.get("CRS_REDLINE_BLACKLIST", Path.home() / ".config/crs/redline_blacklist.txt"))
-    if not p.exists():
-        dmw.skip(f"keyword blacklist {p} not found: keyword check", key="blacklist")
-        return []
-    return [w.strip().lower() for w in p.read_text().splitlines() if w.strip() and not w.startswith("#")]
 
 
 def loan_re(root):
@@ -64,7 +55,7 @@ def agg_violations(f, text, cfg, loan):
     return v
 
 
-def content_violations(f, text, loan, words):
+def content_violations(f, text, loan):
     v = []
     if f.endswith(".ipynb"):
         cells = json.loads(text).get("cells", [])
@@ -76,8 +67,6 @@ def content_violations(f, text, loan, words):
             v.append(f"{f}:{no}: loan id")
         if any(p.search(line) for p in SECRETS):
             v.append(f"{f}:{no}: secret-like string")
-        low = line.lower()
-        v += [f"{f}:{no}: blacklisted keyword" for w in words if w in low][:1]
         raw_rows += bool(RAW_ROW.match(line))
     if raw_rows > MAX_RAW_ROWS:
         v.append(f"{f}: {raw_rows} raw loan-level rows (> {MAX_RAW_ROWS})")
@@ -88,7 +77,7 @@ def run(root, files, read=None):
     root = Path(root)
     read = read or (lambda f: (root / f).read_bytes())
     cfg = load_yaml(root, "redline_allowlist")
-    loan, words = loan_re(root), blacklist()
+    loan = loan_re(root)
     v = []
     for f in files:
         bad = path_violations(f, cfg.get("allow_paths", []))
@@ -99,7 +88,7 @@ def run(root, files, read=None):
             text = read(f).decode("utf-8")
         except UnicodeDecodeError:
             continue  # binary (png, ...): path rules only
-        v += content_violations(f, text, loan, words)
+        v += content_violations(f, text, loan)
         if fnmatch(f, cfg["agg"]["glob"]):
             v += agg_violations(f, text, cfg["agg"], loan)
     return v
