@@ -1,5 +1,5 @@
 """Data health: hand-made loans through the label rules; frames vs the committed per-vintage table
-(docs/bad_counts_raw.md); duplicate and malformed loan ids; missing rates and value ranges; raw row counts."""
+(docs/bad_counts_raw.md); duplicate and malformed loan ids; missing rates and value ranges; raw row counts; loans filed under another year."""
 import re
 from pathlib import Path
 
@@ -7,6 +7,7 @@ import pandas as pd
 
 from checks import dmw
 from checks.common import ROOT, load_yaml
+from crs.frame import segment_of
 from crs.target import ORIG_COLS, id_year, label, read_pipe
 
 FRAMES = ("data/interim/model_frame.parquet", "data/interim/stability_frame.parquet")
@@ -155,6 +156,21 @@ def check_raw(raw_dir, table):
             f"{want.get(y, 0)}" for y in sorted(set(got.index) | set(want.index)) if got.get(y, 0) != want.get(y, 0)]
 
 
+def check_cross_year(raw_dir, segs):
+    """frame.py reads only the sample_YYYY folders of a segment's own years, so a loan of the segment sitting in
+    any other year's folder would be silently missed. segs: {name: {start, end}} quarters."""
+    v = []
+    for f in sorted(Path(raw_dir).rglob("sample_orig_*.txt")):
+        y = int(f.stem[-4:])
+        ids = read_pipe(f, {k: c for k, c in ORIG_COLS.items() if c == "loan_id"})["loan_id"]
+        for name, s in segs.items():
+            if not int(s["start"][:4]) <= y <= int(s["end"][:4]):
+                n = int(segment_of(ids, {name: s}).notna().sum())
+                if n:
+                    v.append(f"raw files: {n} loans of segment {name} sit in sample_{y}, which frame.py does not read for it")
+    return v
+
+
 def run(root=ROOT, frames=None, raw_dir=None):
     root = Path(root)
     cfg, target, features = load_yaml(root, "data_checks"), load_yaml(root, "target"), load_yaml(root, "features")
@@ -172,6 +188,8 @@ def run(root=ROOT, frames=None, raw_dir=None):
     raw = Path(raw_dir) if raw_dir else root / "data" / "raw"
     if raw.exists():
         v += check_raw(raw, table)
+        segs = {**load_yaml(root, "split")["segments"], "stability span": load_yaml(root, "stability")["span"]}
+        v += check_cross_year(raw, segs)
     else:
         dmw.skip("data/raw absent: raw row counts")
     return v
