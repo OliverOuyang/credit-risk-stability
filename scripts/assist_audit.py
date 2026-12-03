@@ -1,5 +1,5 @@
 """Per vintage: loans moved out of the main sample as assisted that were already bad before the first relief flag.
-Aggregates only. Same rules as target.label (config/target.yaml)."""
+Aggregates only. target.label rules with the pre-MULT-666 assistance rule (every flagged loan moved out)."""
 from pathlib import Path
 import sys
 
@@ -12,6 +12,8 @@ COUNTS = ["bads_main", "assisted_bads", "bad_before_assist", "bad_same_month"]
 
 def classify(orig, perf, cfg):
     """label() output plus bad_before_assist / bad_same_month (0/1), for non-excluded loans."""
+    # The audit counts what the old rule moved out; under the new one bad-before loans would be counted twice.
+    cfg = {**cfg, "assistance": {**cfg["assistance"], "only_if_not_after_first_bad": False}}
     lab = label(orig, perf, cfg)
     lab = lab[lab["excluded"] == 0].set_index("loan_id")
     age = pd.to_numeric(perf["loan_age"], errors="coerce")

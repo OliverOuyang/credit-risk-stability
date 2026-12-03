@@ -60,9 +60,7 @@ def test_assist_order():
     p = pd.concat([perf(ids[0], [(5, "3", None, None), (9, "4", None, "F")]),   # bad, then forbearance
                    perf(ids[1], [(5, "1", None, "F"), (9, "3", None, "F")]),    # forbearance, then bad
                    perf(ids[2], [(7, "3", None, "F")])])                        # same loan age
-    cfg = load_cfg("target")
-    cfg["assistance"]["only_if_not_after_first_bad"] = False  # the audit counts what the old rule moved out
-    out = classify(orig, p, cfg)
+    out = classify(orig, p, load_cfg("target"))
     assert out["bad_before_assist"].to_dict() == dict(zip(ids, [1, 0, 0]))
     assert out["bad_same_month"].to_dict() == dict(zip(ids, [0, 0, 1]))
     total = summarize(out).iloc[-1]
