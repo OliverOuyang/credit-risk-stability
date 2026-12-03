@@ -64,7 +64,8 @@ def test_clean_copy_is_green(repo):
 @pytest.mark.parametrize("broken, case", [
     (lambda d: d["bad_if_any_in_window"]["zero_balance_codes"].append("01"), "prepaid early"),
     (lambda d: d["assistance"]["flag_if_any_in_window"]["borrower_assistance_plan"].append("R"), "repayment plan"),
-    (lambda d: d["assistance"]["flag_if_any_in_window"].update(borrower_assistance_plan=[]), "forbearance in window"),
+    (lambda d: d["assistance"]["flag_if_any_in_window"].update(borrower_assistance_plan=[]), "forbearance in the same month"),
+    (lambda d: d["assistance"].update(only_if_not_after_first_bad=False), "counted bad, not assisted"),
     (lambda d: d["exclude"].update(zero_balance_codes=[]), "defect"),
     (lambda d: d["exclude"].update(only_before_first_bad=False), "counted bad"),
 ])

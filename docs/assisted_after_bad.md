@@ -48,3 +48,5 @@
 | stability span | 2005Q1–2024Q2 | 0 |
 
 处理：全是 0，在 `checks/check_data.py` 加了同一规则的检查（有一笔就报违规），`tests/test_data_training.py` 有故意违规的样例。
+
+口径已按本单改（MULT-666）：先坏后宽限的留主样本算坏，同月的仍移出。上表是改前的数。
