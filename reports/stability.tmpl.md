@@ -117,7 +117,7 @@ AUC 点估计；最后一列是滚动 − 去掉危机的配对差和 {{config.m
 | 2023 | {{stability.annual.2023.sample.bad_rate:.2%}} | {{stability.annual.2023.sample.bad_rate_incl_assisted:.2%}} | {{stability.annual.2023.scorecard.fixed.auc.est:.3f}} → {{stability.annual.2023.scorecard.incl_assisted.auc:.3f}} | {{stability.annual.2023.scorecard.fixed.oe:.2f}} → {{stability.annual.2023.scorecard.incl_assisted.oe:.2f}} | {{stability.annual.2023.lightgbm.fixed.auc.est:.3f}} → {{stability.annual.2023.lightgbm.incl_assisted.auc:.3f}} | {{stability.annual.2023.lightgbm.fixed.oe:.2f}} → {{stability.annual.2023.lightgbm.incl_assisted.oe:.2f}} |
 | 2024Q1–Q2 | {{stability.annual.2024.sample.bad_rate:.2%}} | {{stability.annual.2024.sample.bad_rate_incl_assisted:.2%}} | {{stability.annual.2024.scorecard.fixed.auc.est:.3f}} → {{stability.annual.2024.scorecard.incl_assisted.auc:.3f}} | {{stability.annual.2024.scorecard.fixed.oe:.2f}} → {{stability.annual.2024.scorecard.incl_assisted.oe:.2f}} | {{stability.annual.2024.lightgbm.fixed.auc.est:.3f}} → {{stability.annual.2024.lightgbm.incl_assisted.auc:.3f}} | {{stability.annual.2024.lightgbm.fixed.oe:.2f}} → {{stability.annual.2024.lightgbm.incl_assisted.oe:.2f}} |
 
-两种口径各有偏差：含宽限时，宽限期内按应还日显示的「逾期」会被算成违约（Freddie Mac 的逾期状态按应还日算）；剔除时，是在事后按表现期内的宽限标记剔除，宽限贷款里本来就多是会出问题的借款人，剔掉后剩下的样本偏好、坏样本很少。2018–2020 年两种口径差异最大，这几年的结论要两种一起看。
+两种口径各有偏差：含宽限时，宽限期内按应还日显示的「逾期」会被算成违约（Freddie Mac 的逾期状态按应还日算）；剔除时，是在事后剔掉表现期内宽限或灾害标记不晚于第一次坏事件（含同月）的贷款（先坏后宽限的留在主样本算坏），宽限贷款里本来就多是会出问题的借款人，剔掉后剩下的样本偏好、坏样本很少。2018–2020 年两种口径差异最大，这几年的结论要两种一起看。
 
 ## 4 再校准：按真实滞后的逐年闭环
 
