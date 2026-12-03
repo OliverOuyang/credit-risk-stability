@@ -34,7 +34,8 @@ def test_app_source_has_no_row_level_paths():
 # Runtime whitelist -------------------------------------------------------------------------------------------
 ALLOWED = [lambda r: r.startswith("app/data/agg/") and r.endswith(".csv"),
            lambda r: r in ("app/summary.md", "app/summary_zh.md"),
-           lambda r: re.fullmatch(r"config/[a-z_]+\.yaml", r) is not None]
+           lambda r: re.fullmatch(r"config/[a-z_]+\.yaml", r) is not None,
+           lambda r: r == ".streamlit/config.toml"]  # theme only, read by streamlit itself
 
 
 def run_recording(script, monkeypatch):
