@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>业务结论总览</title>
+<style>
+/* layout: 首页 = 架构图 + 详情面板；下面三部分是长文。颜色只按「放在哪个系统」和「严重程度」编码 */
+:root{
+  --paper:#f5f6f3; --card:#ffffff; --ink:#1b2320; --muted:#5a6560; --line:#d9dedb; --wash:#eceeea;
+  --accent:#1d5d74;
+  --mc:#5847b0; --mc-bg:#efedfb; --lf:#0e7464; --lf-bg:#e4f4ef; --loc:#5c625f; --loc-bg:#eef0ee;
+  --must:#b42318; --must-bg:#fdecea; --should:#a35f00; --should-bg:#fdf3e2; --may:#5c625f; --may-bg:#eef0ee;
+  --f-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --f-disp:"Noto Serif SC","Songti SC",serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#141917; --card:#1b211f; --ink:#e3e8e5; --muted:#9aa5a0; --line:#323b37; --wash:#222a27;
+  --accent:#6fb6cf; --mc:#a99cf0; --mc-bg:#272240; --lf:#5fcfb4; --lf-bg:#173029; --loc:#a8aeab; --loc-bg:#252b29;
+  --must:#f2836f; --must-bg:#3a1d19; --should:#e6b25c; --should-bg:#35281a; --may:#a8aeab; --may-bg:#252b29; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#141917; --card:#1b211f; --ink:#e3e8e5; --muted:#9aa5a0; --line:#323b37; --wash:#222a27;
+  --accent:#6fb6cf; --mc:#a99cf0; --mc-bg:#272240; --lf:#5fcfb4; --lf-bg:#173029; --loc:#a8aeab; --loc-bg:#252b29;
+  --must:#f2836f; --must-bg:#3a1d19; --should:#e6b25c; --should-bg:#35281a; --may:#a8aeab; --may-bg:#252b29; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.7 var(--f-body)}
+a{color:var(--accent)}
+code{font-family:var(--f-mono);font-size:.86em;background:var(--wash);padding:.05em .35em;border-radius:4px;word-break:break-all}
+pre{background:var(--wash);padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.55}
+pre code{background:none;padding:0;word-break:normal}
+h1,h2{font-family:var(--f-disp);font-weight:600;text-wrap:balance;letter-spacing:.01em}
+h1{font-size:30px;line-height:1.3;margin:0}
+h2{font-size:24px;margin:0 0 6px}
+h3{font-size:18px;margin:0 0 10px;text-wrap:balance}
+h4,h5,h6{font-size:15px;margin:18px 0 6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+nav.top{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+nav.top .brand{font-weight:700;margin-right:auto;font-size:14px}
+nav.top a{text-decoration:none;color:var(--ink);font-size:14px;padding:4px 10px;border-radius:6px}
+nav.top a:hover,nav.top a:focus-visible{background:var(--wash)}
+header.hero{padding:28px 0 8px}
+.meta{color:var(--muted);font-size:13px;margin-top:6px}
+.lead{font-size:16.5px;max-width:72ch;margin:14px 0 0}
+.verdict{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.verdict>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.verdict .k{font-size:12.5px;color:var(--muted);font-weight:500}
+.verdict .v{font-size:15px;margin-top:4px}
+.verdict .v b{display:block;font-size:17px;margin-bottom:4px}
+.verdict .risk{border-color:var(--must);background:var(--must-bg)}
+.home{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr);gap:16px;align-items:start;margin:8px 0 10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;position:sticky;top:58px;max-height:calc(100vh - 76px);overflow:auto}
+.panel h3{margin:0}
+.panel .kind{font-size:12px;color:var(--muted)}
+.panel dl{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:14px}
+.panel dt{color:var(--muted);white-space:nowrap}
+.panel dd{margin:0}
+.panel .st{margin-top:10px;font-size:13.5px;background:var(--wash);border-radius:6px;padding:6px 10px}
+.panel .pf{margin-top:12px}
+.panel .pf a{display:block;text-decoration:none;color:var(--ink);font-size:13.5px;padding:6px 0;border-top:1px solid var(--line)}
+.panel .pf a:hover{color:var(--accent)}
+.hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:6px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid}
+.sv{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.dg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink);font-family:var(--f-body)}
+.dg text{fill:currentColor;font-size:12.5px}
+.dg .c{text-anchor:middle}
+.dg .t{font-size:13.5px;font-weight:500}
+.dg .s{font-size:11.5px;fill:var(--muted)}
+.dg .ctl{font-size:12.5px;font-weight:700;fill:var(--muted)}
+.dg .ctl.e{text-anchor:end}
+.dg .ct{fill:none;stroke-width:1;stroke-dasharray:5 4}
+.dg .mc-c{stroke:var(--mc)} .dg .lf-c{stroke:var(--lf)} .dg .loc-c{stroke:var(--loc)}
+.dg .mc{fill:var(--mc-bg);stroke:var(--mc)} .dg .lf{fill:var(--lf-bg);stroke:var(--lf)} .dg .loc{fill:var(--loc-bg);stroke:var(--loc)}
+.dg .pp{fill:var(--card);stroke:var(--ink)}
+.dg .todo{stroke-dasharray:4 3}
+.dg .lnk line,.dg .lnk path{stroke:var(--muted);fill:none;stroke-width:1.2}
+.dg .dash{stroke-dasharray:4 3}
+.dg .al{font-size:11.5px;fill:var(--muted)}
+.dg.arch{min-width:600px}
+.arch .nd{cursor:pointer}
+.arch .t{font-size:14.5px}
+.arch .s{font-size:12.5px}
+.arch .al{font-size:12.5px}
+.arch .nd rect{stroke-width:1}
+.arch .nd:hover rect,.arch .nd:focus rect{stroke-width:2.2}
+.arch .nd:focus{outline:none}
+.arch .nd.on rect{stroke-width:2.6;stroke:var(--accent)}
+.arch .badge circle{stroke:var(--card);stroke-width:1.5}
+.arch .badge text{font-size:10.5px;font-weight:700;fill:#fff;text-anchor:middle}
+.dg .lane-h rect{fill:var(--wash);stroke:var(--line)} .dg .lane-h rect.hl{fill:var(--mc-bg);stroke:var(--mc)}
+.dg .lane-h text{text-anchor:middle;font-weight:500;font-size:12.5px}
+.dg .life line{stroke:var(--line);stroke-dasharray:3 4}
+.dg .msg line{stroke:currentColor;stroke-width:1.1}
+.dg .msg .l{font-size:11.5px}
+.dg .act{fill:var(--lf-bg);stroke:var(--lf)}
+.dg .colh text{font-size:12px;font-weight:700;fill:var(--muted);text-anchor:middle}
+.dg .st{stroke-width:1} .dg .st.lf{fill:var(--lf-bg);stroke:var(--lf)} .dg .st.mc{fill:var(--mc-bg);stroke:var(--mc)} .dg .st.loc{fill:var(--loc-bg);stroke:var(--loc)}
+.dg .proc{fill:var(--card);stroke:var(--ink);stroke-width:1}
+.dg .ar{stroke:var(--muted);stroke-width:1.1}
+figure.fg{margin:16px 0}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:6px;max-width:80ch}
+section.part{padding:34px 0 10px;border-top:1px solid var(--line);margin-top:26px}
+section.part>.wrap>p.intro{max-width:72ch;color:var(--muted);margin:0 0 14px}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 18px}
+.toc a{font-size:13px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink);background:var(--card)}
+.sp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+.sp h3 .orig{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-weight:400;margin-left:10px}
+.sp p.why{margin:0 0 10px;font-size:14px;color:var(--accent)}
+.chunk{border-left:3px solid var(--wash);padding:2px 0 2px 14px;margin:14px 0}
+.chunk-h{font-weight:700;font-size:15px;margin-bottom:4px}
+.chunk-h .from{font-family:var(--f-mono);font-size:11.5px;font-weight:500;color:var(--accent);background:var(--wash);border-radius:4px;padding:1px 6px;margin-right:8px}
+.chunk p,.chunk li{max-width:80ch}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;font-size:13.5px;min-width:520px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--wash);font-weight:500}
+td{font-variant-numeric:tabular-nums}
+blockquote{margin:6px 0;padding:4px 10px;border-left:3px solid var(--line);color:var(--muted);font-size:13.5px}
+.fd-list{margin:10px 0 4px;display:grid;gap:8px}
+.fd-cap{font-size:12.5px;font-weight:700;color:var(--muted)}
+.fd{border:1px solid var(--line);border-left:4px solid var(--may);border-radius:0 8px 8px 0;padding:10px 14px;background:var(--card)}
+.fd.must{border-left-color:var(--must)} .fd.should{border-left-color:var(--should)}
+.fd-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px}
+.pill{border-radius:999px;padding:1px 9px;font-weight:700;font-size:12px}
+.pill.must{background:var(--must-bg);color:var(--must)} .pill.should{background:var(--should-bg);color:var(--should)} .pill.may{background:var(--may-bg);color:var(--may)}
+.fid{font-family:var(--f-mono);font-weight:500}
+.tag{background:var(--wash);border-radius:4px;padding:0 6px}
+.loc{color:var(--muted)}
+.ver{border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--muted)}
+.ver.ok{border-color:var(--lf);color:var(--lf)}
+.fd p{margin:6px 0 0;font-size:14px}
+.fd b{font-weight:700;margin-right:8px;color:var(--muted);font-size:12.5px}
+.fd .more{font-size:12.5px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 14px}
+.filters span{font-size:13px;color:var(--muted);margin-right:4px}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 11px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.issues{display:grid;gap:10px}
+.steps{counter-reset:st;display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.steps>li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px 12px 52px;position:relative}
+.steps>li::before{counter-increment:st;content:counter(st);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--paper);font-weight:700;font-size:13px;display:grid;place-items:center}
+.steps h4{margin:0 0 4px;font-size:15.5px}
+.steps .row{display:grid;grid-template-columns:72px 1fr;gap:2px 10px;font-size:13.5px}
+.steps .row dt{color:var(--muted)} .steps .row dd{margin:0}
+.dec table{min-width:640px}
+footer{color:var(--muted);font-size:12.5px;padding:30px 0 40px}
+@media (max-width:980px){.home{grid-template-columns:1fr}.panel{position:static;max-height:none}.verdict{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+section[id],div[id],.sp{scroll-margin-top:60px}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.two h4{margin:4px 0 6px}
+.sp ul,.sp ol{padding-left:22px}
+.sp li{margin:4px 0}
+.scroll-hint{display:none;font-size:13px;color:var(--muted);margin:0 0 4px}
+@media (max-width:820px){.scroll-hint{display:block}}
+@media (max-width:700px){.two{grid-template-columns:1fr}}
+.dg .b{font-weight:700;font-size:13.5px}
+.dg .st.bad{fill:var(--must-bg);stroke:var(--must)}
+.dg .ar.bad{stroke:var(--must)}
+.dg text.warn-t{fill:var(--must)}
+.dg .pill{fill:var(--card);stroke:var(--accent)}
+.dg text.pill-t{fill:var(--accent);font-weight:500}
+.dg .nest-mc{fill:var(--card);stroke:var(--mc)}
+.dg .nest-loc{fill:var(--card);stroke:var(--loc)}
+.dg .wash{fill:var(--wash);stroke:var(--line)}
+.dg .card{fill:var(--card);stroke:var(--line)}
+.dg .empty{fill:none;stroke:var(--line);stroke-dasharray:3 4}
+.dg .grid{stroke:var(--line)}
+.dg .num{fill:var(--accent)}
+.dg text.num-t{fill:var(--paper);font-weight:700;font-size:12px}
+.dg .rail{stroke:var(--line);stroke-width:2}
+.verdict .v b{font-size:16px}
+.verdict .warn{border-color:var(--should);background:var(--should-bg)}
+table{min-width:0;width:100%}
+.tw table{min-width:560px}
+td,th{overflow-wrap:anywhere}
+.flowlist{counter-reset:fl;list-style:none;padding:0}
+.flowlist li{position:relative;padding-left:32px}
+.flowlist li::before{counter-increment:fl;content:counter(fl);position:absolute;left:0;top:2px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--paper);font-size:12px;font-weight:700;display:grid;place-items:center}
+.mock{border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:14px 16px;margin:10px 0}
+.mock .say{font-weight:700;margin:0 0 10px}
+.mock .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.mock .tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+.mock .tile b{display:block;font-size:14px}
+.mock .ok{color:var(--lf);font-weight:700}
+.mock .no{color:var(--must);font-weight:700}
+.mock .tag{display:inline-block;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:4px;padding:0 6px;margin-right:6px}
+@media (max-width:700px){.mock .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wrap{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+
+.hero2{padding:22px 20px 6px}.hero2 h1{font-size:28px}
+.lede{margin:8px 0 2px;max-width:80ch}.note{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px 12px;margin:12px auto;scroll-margin-top:50px}
+.blk h2,.blk h3{margin:0 0 4px}.blk h3{font-size:20px;font-family:var(--f-disp)}
+.part2{margin-top:22px;font-size:24px}
+.fx{margin:6px 0}.blk .two{display:block}.two .fx{margin:4px 0}.fx .sv{max-width:calc(var(--mw) + 22px);margin:0 auto;padding:6px}.fx .dg{min-width:0}.fx .scroll-hint{display:none}
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:6px 22px;margin-top:8px;font-size:14px;line-height:1.5}
+.qa b{display:block;color:var(--accent);font-size:14.5px}
+.tag{margin:8px 0 0;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px}
+.case{margin:4px 0 8px;max-width:90ch}.board{background:#fff;color:#222;border:1px solid var(--line);border-radius:10px;padding:6px 10px}.board .mx{max-height:340px;overflow:auto;border:1px solid #eee;border-radius:6px}.board .mx table{font-size:13px!important}.board svg{max-width:760px!important}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:6px 0;font-size:14px;line-height:1.5}.cards>div{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 12px}.cards b{display:block;color:var(--accent);margin-bottom:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0}.tiles>div{border:1px solid var(--line);border-radius:8px;padding:8px 12px}.tiles span{display:block;color:var(--muted);font-size:13px}.tiles b{display:block;font-size:20px}.tiles em{display:block;font-style:normal;color:var(--muted);font-size:12.5px}
+.gaps{margin:6px 0;line-height:1.7;font-size:14.5px}#progress h3,#harness h3,#cycle h3,#gap h3{margin:8px 0 4px}
+.sc{display:grid;gap:10px}.sc-b{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card)}.sc-h{font-weight:700;margin-bottom:6px}.sc .ref{font-weight:400;font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:10px;padding:0 8px;margin-left:8px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:var(--wash);border-radius:6px;padding:2px 8px;font-size:13.5px}.sc-c{margin:0 0 6px;font-weight:500}.sc-n{margin:4px 0;font-size:13px;color:var(--muted)}.sc details summary{cursor:pointer;font-weight:700}.sc .mx{max-height:420px;overflow:auto;margin-top:8px;background:#fff;color:#222}.sc .dg{min-width:0;max-width:760px;margin:0 auto;display:block}.sc{max-width:800px;margin:0 auto}
+.top3{margin:4px 0 10px;padding-left:20px;font-size:15px;line-height:1.7}.gapg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin:6px 0}.gapg>div{border:1px solid var(--line);border-left:4px solid var(--should);border-radius:8px;padding:8px 12px}.gapg b{margin-right:8px}.gapg .ref{font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:10px;padding:0 8px}.gapg p{margin:4px 0 0;font-size:14px;line-height:1.55}
+.sc td.jerr{background:repeating-linear-gradient(45deg,#f7dad7 0 6px,#fff 6px 10px)!important}
+.prin{margin:14px auto 30px;font-size:14px}.prin summary{cursor:pointer;color:var(--accent)}.prin ol{columns:2;line-height:1.6}
+</style>
+</head>
+<body>
+<nav class="top" aria-label="页内导航"><div class="wrap"><span class="brand">credit-risk-stability</span><a href="#s0">说法</a><a href="#s1">换模型</a><a href="#s2">批准线</a><a href="#s3">边缘客群</a><a href="#s4">DTI</a><a href="#s5">拒绝推断</a><a href="#s6">局限</a></div></nav>
+
+<header class="wrap hero2">
+<h1>给甲方的业务结论：批准线怎么定、要不要换模型</h1>
+<p class="lede">结论：评分卡继续当冠军，LightGBM 只在 2020–2022 年同样坏账率下能多批，2023–2024 年反而更差；批准线按批准比例管，不要定成固定的违约概率；拒掉风险最高的 10% 能挡住 40% 的违约；DTI 不单独画线；拒绝推断这份数据做不了。</p>
+<p class="note">原文（数字和方法细节）：reports/business.md；数字全部来自 outputs/business.json。总览只做缩写和画图，冲突以原文为准。</p>
+</header>
+
+<section class="wrap blk" id="s0">
+<h2>先看懂三个说法</h2>
+<figure class="fg fx" style="--mw:760px"><div class="sv"><svg viewBox="0 0 760 150" role="img" aria-label="三个说法：批准率 = 在已放款客户里留下多少；坏账率 = 批准的人里违约的比例；交换客户 = 两个模型意见不同的人" class="dg"><defs><marker id="kk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs><rect x="10" y="14" width="236" height="120" rx="8" class="st lf"/><text x="128.0" y="61.5" class="c t">批准率</text><text x="128.0" y="78.5" class="c s">在今天已放款的客户里留下多少</text><text x="128.0" y="95.5" class="c s">批准 90% = 拒掉风险最高的一截</text><rect x="262" y="14" width="236" height="120" rx="8" class="st mc"/><text x="380.0" y="61.5" class="c t">坏账率</text><text x="380.0" y="78.5" class="c s">批准的客户里，24 个月内</text><text x="380.0" y="95.5" class="c s">逾期 90 天以上或被处置的比例</text><rect x="514" y="14" width="236" height="120" rx="8" class="loc"/><text x="632.0" y="61.5" class="c t">交换客户</text><text x="632.0" y="78.5" class="c s">一个模型批、另一个模型拒的人</text><text x="632.0" y="95.5" class="c s">两模型的差别全在这批人身上</text></svg></div></figure>
+<div class="qa"><div><b>最重要的前提</b>数据只有 Freddie Mac 买下的贷款，也就是放贷机构已经批准、放了款的人；被拒的申请人不在数据里。所以这里的「批准」都是「在已放款的人里再挑一遍」，批准线只能收紧、不能放宽。</div><div><b>两个模型是什么？</b>评分卡：传统的打分表，每个变量一张分档表，可解释，是现在用的「冠军」。LightGBM：一种树模型，更灵活，是想替换冠军的「挑战者」。两个都用 2005–2010 年的贷款训练一次。</div><div><b>看哪几年？</b>2017 年到 2024 年上半年发放的贷款，分三段看，因为加息前后客户和违约水平差很多，混在一起会把结论带偏。</div></div>
+
+</section>
+<section class="wrap blk" id="s1">
+<h2>一　换成 LightGBM 能多批吗？只在 2020–2022 年能，2023–2024 年反而少批</h2>
+<figure class="fg fx" style="--mw:760px"><div class="sv"><svg viewBox="0 0 760 270" role="img" aria-label="批准 90% 时，同样坏账率下 LightGBM 能多批的比例：2020–2022 多批，2023–2024 反而少批" class="dg"><defs><marker id="kk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs><line x1="58" x2="610" y1="236.0" y2="236.0" stroke="var(--line)"/><text x="50" y="240.0" class="s" style="text-anchor:end">-4%</text><line x1="58" x2="610" y1="173.7" y2="173.7" stroke="var(--line)"/><text x="50" y="177.7" class="s" style="text-anchor:end">-2%</text><line x1="58" x2="610" y1="111.4" y2="111.4" stroke="var(--line)"/><text x="50" y="115.4" class="s" style="text-anchor:end">0%</text><line x1="58" x2="610" y1="49.1" y2="49.1" stroke="var(--line)"/><text x="50" y="53.1" class="s" style="text-anchor:end">2%</text><line x1="58" x2="610" y1="111.4" y2="111.4" stroke="var(--muted)" stroke-dasharray="6 4"/><text x="616" y="115.4" class="s" style="fill:var(--muted)">0 = 一样</text><rect x="76.4" y="79.5" width="145.2" height="31.9" fill="var(--must)" rx="2"/><path d="M149.0 128.9V31.7M144.0 128.9H154.0M144.0 31.7H154.0" stroke="var(--ink)" stroke-width="1.4" fill="none"/><text x="150.0" y="258" class="c s">2017–2019</text><rect x="260.4" y="50.7" width="145.2" height="60.7" fill="var(--must)" rx="2"/><path d="M333.0 89.2V26.9M328.0 89.2H338.0M328.0 26.9H338.0" stroke="var(--ink)" stroke-width="1.4" fill="none"/><text x="334.0" y="258" class="c s">2020–2022</text><rect x="444.4" y="111.4" width="145.2" height="54.4" fill="var(--must)" rx="2"/><path d="M517.0 211.4V120.5M512.0 211.4H522.0M512.0 120.5H522.0" stroke="var(--ink)" stroke-width="1.4" fill="none"/><text x="518.0" y="258" class="c s">2023–2024上半年</text><rect x="620" y="18" width="12" height="12" fill="var(--must)" rx="2"/><text x="638" y="29" style="fill:var(--must);font-weight:600">多批（占放款量）</text></svg></div></figure>
+<div class="qa"><div><b>这张图看什么？</b>两个模型都控制在同样的坏账率，LightGBM 能比评分卡多批多少客户（占放款量）。黑色竖线是 95% 置信区间：整根在 0 以上才算稳定多批。</div><div><b>看到了什么？</b>2017–2019 1.03%（区间 -0.56% 到 2.56%），区间跨 0，算不上；2020–2022 1.95%（区间 0.71% 到 2.71%），稳定多批；2023–2024 -1.75%（区间 -3.21% 到 -0.29%），整根在 0 以下，LightGBM 更差。</div><div><b>差在哪些人？</b>2023–2024 年只有 LightGBM 批的那批人坏账率 3.3%，只有评分卡批的那批 2.2%。LightGBM 多放进来的人更差。这一段的劣势主要来自 2023 年（2024 年只有半年，LightGBM 的 AUC 反而更高）。</div><div><b>所以呢？</b>评分卡继续当冠军。LightGBM 只在小流量实验里跑，按季度盯这两批交换客户的坏账率，连续领先再扩大。每年重训时 2023、2024 年也是评分卡排序更好（点估计，区间没看），方向一致。</div></div>
+
+</section>
+<section class="wrap blk" id="s2">
+<h2>二　批准线怎么定？不能定成一个固定的违约概率</h2>
+<figure class="fg fx" style="--mw:760px"><div class="sv"><svg viewBox="0 0 760 300" role="img" aria-label="评分卡批准率（按季度）：固定概率线下加息后从约九成掉到不到四成；按上一年申请重定线能拉回一部分" class="dg"><defs><marker id="kk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs><rect x="468.3" y="18" width="119.4" height="248" fill="var(--wash)"/><text x="527.9" y="32" class="c s">加息</text><line x1="58" x2="610" y1="266.0" y2="266.0" stroke="var(--line)"/><text x="50" y="270.0" class="s" style="text-anchor:end">20%</text><line x1="58" x2="610" y1="204.0" y2="204.0" stroke="var(--line)"/><text x="50" y="208.0" class="s" style="text-anchor:end">40%</text><line x1="58" x2="610" y1="142.0" y2="142.0" stroke="var(--line)"/><text x="50" y="146.0" class="s" style="text-anchor:end">60%</text><line x1="58" x2="610" y1="80.0" y2="80.0" stroke="var(--line)"/><text x="50" y="84.0" class="s" style="text-anchor:end">80%</text><line x1="58" x2="610" y1="18.0" y2="18.0" stroke="var(--line)"/><text x="50" y="22.0" class="s" style="text-anchor:end">100%</text><line x1="58" x2="610" y1="49.0" y2="49.0" stroke="var(--muted)" stroke-dasharray="6 4"/><text x="616" y="53.0" class="s" style="fill:var(--muted)"></text><text x="58.0" y="288" class="c s">2015</text><text x="72.9" y="288" class="c s"></text><text x="87.8" y="288" class="c s"></text><text x="102.8" y="288" class="c s"></text><text x="117.7" y="288" class="c s">2016</text><text x="132.6" y="288" class="c s"></text><text x="147.5" y="288" class="c s"></text><text x="162.4" y="288" class="c s"></text><text x="177.4" y="288" class="c s">2017</text><text x="192.3" y="288" class="c s"></text><text x="207.2" y="288" class="c s"></text><text x="222.1" y="288" class="c s"></text><text x="237.0" y="288" class="c s">2018</text><text x="251.9" y="288" class="c s"></text><text x="266.9" y="288" class="c s"></text><text x="281.8" y="288" class="c s"></text><text x="296.7" y="288" class="c s">2019</text><text x="311.6" y="288" class="c s"></text><text x="326.5" y="288" class="c s"></text><text x="341.5" y="288" class="c s"></text><text x="356.4" y="288" class="c s">2020</text><text x="371.3" y="288" class="c s"></text><text x="386.2" y="288" class="c s"></text><text x="401.1" y="288" class="c s"></text><text x="416.1" y="288" class="c s">2021</text><text x="431.0" y="288" class="c s"></text><text x="445.9" y="288" class="c s"></text><text x="460.8" y="288" class="c s"></text><text x="475.7" y="288" class="c s">2022</text><text x="490.6" y="288" class="c s"></text><text x="505.6" y="288" class="c s"></text><text x="520.5" y="288" class="c s"></text><text x="535.4" y="288" class="c s">2023</text><text x="550.3" y="288" class="c s"></text><text x="565.2" y="288" class="c s"></text><text x="580.2" y="288" class="c s"></text><text x="595.1" y="288" class="c s">2024</text><text x="610.0" y="288" class="c s"></text><path d="M58.0 37.9 L72.9 40.7 L87.8 45.7 L102.8 47.9 L117.7 46.0 L132.6 44.8 L147.5 44.2 L162.4 44.0 L177.4 57.0 L192.3 60.1 L207.2 55.2 L222.1 56.1 L237.0 65.3 L251.9 81.6 L266.9 90.4 L281.8 105.6 L296.7 84.1 L311.6 64.5 L326.5 49.9 L341.5 46.6 L356.4 43.0 L371.3 34.8 L386.2 33.4 L401.1 35.1 L416.1 35.1 L431.0 40.6 L445.9 44.0 L460.8 48.3 L475.7 54.3 L490.6 108.5 L505.6 149.9 L520.5 213.3 L535.4 205.9 L550.3 202.7 L565.2 218.7 L580.2 230.2 L595.1 210.6 L610.0 217.3" fill="none" stroke="var(--must)" stroke-width="2.4"/><path d="M58.0 35.4 L72.9 38.2 L87.8 43.0 L102.8 44.5 L117.7 52.2 L132.6 50.7 L147.5 50.2 L162.4 49.7 L177.4 61.7 L192.3 65.7 L207.2 60.3 L222.1 61.4 L237.0 57.3 L251.9 71.2 L266.9 79.2 L281.8 93.5 L296.7 47.4 L311.6 36.0 L326.5 28.6 L341.5 26.8 L356.4 34.3 L371.3 28.0 L386.2 26.7 L401.1 28.5 L416.1 46.8 L431.0 56.7 L445.9 61.7 L460.8 66.2 L475.7 63.5 L490.6 120.0 L505.6 164.7 L520.5 224.6 L535.4 90.1 L550.3 89.6 L565.2 103.8 L580.2 109.6 L595.1 49.2 L610.0 57.1" fill="none" stroke="var(--should)" stroke-width="2.4" stroke-dasharray="7 4"/><text x="618" y="61.1" style="fill:var(--should);font-weight:600">评分卡：每年重定</text><text x="618" y="221.3" style="fill:var(--must);font-weight:600">评分卡：固定线</text></svg></div></figure>
+<div class="qa"><div><b>这张图看什么？</b>批准线在 2013–2014 年定在批准 90%。实线：线一直不动（固定的违约概率）；虚线：每年按上一年申请人的分数重新定。纵轴是每季度能过线的比例，灰色虚线是目标 90%。</div><div><b>看到了什么？</b>固定线下，批准率从 2017 年 87.4% 掉到 2023 年 36.7%。同期实际坏账率从 0.58% 升到 1.09%：风险确实升了，但收紧得远比风险升得多。</div><div><b>为什么？</b>利率是模型里的变量，加息后所有人的预测违约率一起抬高，固定线就拒掉了一大片人（最可能的原因，没做分解验证）。一年重定一次也跟不上：加息当年 2022 年只批了 59.6%。</div><div><b>所以呢？</b>批准线按「批准比例」管，用最近的申请更勤地重定（比如每季度，没回测过）；要收紧还是放宽，由风险偏好单独决定，不让没校准的概率替你决定。</div></div>
+
+</section>
+<section class="wrap blk" id="s3">
+<h2>三　被拒的是哪些人？挡住了 40% 的违约</h2>
+<figure class="fg fx" style="--mw:760px"><div class="sv"><svg viewBox="0 0 760 270" role="img" aria-label="越靠近批准线风险越高：刚好没过线的坏账率 1.82%，全部批准的只有 0.43%" class="dg"><defs><marker id="kk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs><line x1="58" x2="610" y1="236.0" y2="236.0" stroke="var(--line)"/><text x="50" y="240.0" class="s" style="text-anchor:end">0%</text><line x1="58" x2="610" y1="163.3" y2="163.3" stroke="var(--line)"/><text x="50" y="167.3" class="s" style="text-anchor:end">1%</text><line x1="58" x2="610" y1="90.7" y2="90.7" stroke="var(--line)"/><text x="50" y="94.7" class="s" style="text-anchor:end">2%</text><line x1="58" x2="610" y1="18.0" y2="18.0" stroke="var(--line)"/><text x="50" y="22.0" class="s" style="text-anchor:end">3%</text><rect x="71.8" y="204.7" width="108.4" height="31.3" fill="var(--must)" rx="2"/><path d="M126.0 206.2V202.9M121.0 206.2H131.0M121.0 202.9H131.0" stroke="var(--ink)" stroke-width="1.4" fill="none"/><text x="127.0" y="258" class="c s">全部批准</text><rect x="209.8" y="137.8" width="108.4" height="98.2" fill="var(--must)" rx="2"/><path d="M264.0 149.5V125.9M259.0 149.5H269.0M259.0 125.9H269.0" stroke="var(--ink)" stroke-width="1.4" fill="none"/><text x="265.0" y="258" class="c s">刚好过线</text><rect x="347.8" y="104.0" width="108.4" height="132.0" fill="var(--must)" rx="2"/><path d="M402.0 118.1V89.1M397.0 118.1H407.0M397.0 89.1H407.0" stroke="var(--ink)" stroke-width="1.4" fill="none"/><text x="403.0" y="258" class="c s">刚好没过</text><rect x="485.8" y="50.7" width="108.4" height="185.3" fill="var(--must)" rx="2"/><path d="M540.0 63.2V38.2M535.0 63.2H545.0M535.0 38.2H545.0" stroke="var(--ink)" stroke-width="1.4" fill="none"/><text x="541.0" y="258" class="c s">全部拒绝</text><rect x="620" y="18" width="12" height="12" fill="var(--must)" rx="2"/><text x="638" y="29" style="fill:var(--must);font-weight:600">坏账率</text></svg></div></figure>
+<div class="qa"><div><b>这张图看什么？</b>按评分卡给 2017–2024 年的客户排队，批准 90%；「刚好过线 / 没过」是批准线内外各 5% 的人。纵轴是坏账率。</div><div><b>看到了什么？</b>拒掉的人只占 10%，却占了全部违约的 39.6%。刚好没过线的人坏账率 1.82%，约是全部批准客户的 4 倍。</div><div><b>他们长什么样？</b>和全部批准的人比：利率更高（6.33% 对 4.36%）、首付更少（LTV 83 对 72）、信用分更低（715 对 755）。注意：几年混在一起排，被拒的人多来自加息后的年份，差异里含年代差。</div><div><b>所以呢？</b>边缘这一段不一刀切：走人工复核，或者加条件（多付首付、买按揭保险）。</div></div>
+
+</section>
+<section class="wrap blk" id="s4">
+<h2>四　DTI（月供占收入的比例）要单独设一条线吗？不用</h2>
+<figure class="fg fx" style="--mw:760px"><div class="sv"><svg viewBox="0 0 760 270" role="img" aria-label="高 DTI（&gt; 43）在 2017–2019 和 2023–2024 有额外风险，2020–2022 不显著" class="dg"><defs><marker id="kk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs><line x1="58" x2="610" y1="236.0" y2="236.0" stroke="var(--line)"/><text x="50" y="240.0" class="s" style="text-anchor:end">0.6</text><line x1="58" x2="610" y1="181.5" y2="181.5" stroke="var(--line)"/><text x="50" y="185.5" class="s" style="text-anchor:end">0.8</text><line x1="58" x2="610" y1="127.0" y2="127.0" stroke="var(--line)"/><text x="50" y="131.0" class="s" style="text-anchor:end">1.0</text><line x1="58" x2="610" y1="72.5" y2="72.5" stroke="var(--line)"/><text x="50" y="76.5" class="s" style="text-anchor:end">1.2</text><line x1="58" x2="610" y1="18.0" y2="18.0" stroke="var(--line)"/><text x="50" y="22.0" class="s" style="text-anchor:end">1.4</text><line x1="58" x2="610" y1="127.0" y2="127.0" stroke="var(--muted)" stroke-dasharray="6 4"/><text x="616" y="131.0" class="s" style="fill:var(--muted)">1 = 没有额外风险</text><rect x="76.4" y="179.4" width="47.1" height="56.6" fill="var(--muted)" rx="2"/><path d="M99.9 198.7V156.7M94.9 198.7H104.9M94.9 156.7H104.9" stroke="var(--ink)" stroke-width="1.4" fill="none"/><rect x="125.5" y="164.9" width="47.1" height="71.1" fill="var(--lf)" rx="2"/><path d="M149.0 185.2V138.3M144.0 185.2H154.0M144.0 138.3H154.0" stroke="var(--ink)" stroke-width="1.4" fill="none"/><rect x="174.5" y="164.1" width="47.1" height="71.9" fill="var(--must)" rx="2"/><path d="M198.1 195.8V135.0M193.1 195.8H203.1M193.1 135.0H203.1" stroke="var(--ink)" stroke-width="1.4" fill="none"/><text x="150.0" y="258" class="c s">≤ 36</text><rect x="260.4" y="118.9" width="47.1" height="117.1" fill="var(--muted)" rx="2"/><path d="M283.9 143.1V90.1M278.9 143.1H288.9M278.9 90.1H288.9" stroke="var(--ink)" stroke-width="1.4" fill="none"/><rect x="309.5" y="94.0" width="47.1" height="142.0" fill="var(--lf)" rx="2"/><path d="M333.0 123.2V69.1M328.0 123.2H338.0M328.0 69.1H338.0" stroke="var(--ink)" stroke-width="1.4" fill="none"/><rect x="358.5" y="145.1" width="47.1" height="90.9" fill="var(--must)" rx="2"/><path d="M382.1 173.4V112.2M377.1 173.4H387.1M377.1 112.2H387.1" stroke="var(--ink)" stroke-width="1.4" fill="none"/><text x="334.0" y="258" class="c s">36–43</text><rect x="444.4" y="77.1" width="47.1" height="158.9" fill="var(--muted)" rx="2"/><path d="M467.9 114.1V41.7M462.9 114.1H472.9M462.9 41.7H472.9" stroke="var(--ink)" stroke-width="1.4" fill="none"/><rect x="493.5" y="114.0" width="47.1" height="122.0" fill="var(--lf)" rx="2"/><path d="M517.0 142.6V86.7M512.0 142.6H522.0M512.0 86.7H522.0" stroke="var(--ink)" stroke-width="1.4" fill="none"/><rect x="542.5" y="87.6" width="47.1" height="148.4" fill="var(--must)" rx="2"/><path d="M566.1 112.0V68.0M561.1 112.0H571.1M561.1 68.0H571.1" stroke="var(--ink)" stroke-width="1.4" fill="none"/><text x="518.0" y="258" class="c s">&gt; 43</text><rect x="620" y="18" width="12" height="12" fill="var(--muted)" rx="2"/><text x="638" y="29" style="fill:var(--muted);font-weight:600">2017–2019</text><rect x="620" y="40" width="12" height="12" fill="var(--lf)" rx="2"/><text x="638" y="51" style="fill:var(--lf);font-weight:600">2020–2022</text><rect x="620" y="62" width="12" height="12" fill="var(--must)" rx="2"/><text x="638" y="73" style="fill:var(--must);font-weight:600">2023–2024上半年</text></svg></div></figure>
+<div class="qa"><div><b>这张图看什么？</b>模型已经看了信用分、首付、利率等，还剩多少风险没解释、而 DTI 能解释。纵轴 1 表示 DTI 这一档没有额外风险，1.2 表示比模型预想的多 20% 违约。</div><div><b>看到了什么？</b>DTI > 43 的一档，2017–2019 是 1.18、2023–2024 是 1.14，都明显大于 1；2020–2022 是 1.05，不显著。高 DTI 确实多一点风险，但不大。</div><div><b>为什么不画硬线？</b>2023–2024 年有 35.2% 的客户 DTI > 43，一刀切等于拒掉三分之一的放款；而把 DTI 放进模型，同样坏账率下也几乎多批不了人（三段都不显著）。</div><div><b>所以呢？</b>DTI 留在模型里当普通变量；按季度看高 DTI 客户占比和它的额外风险，要加条件只加在边缘客群。</div></div>
+
+</section>
+<section class="wrap blk" id="s5">
+<h2>五　能做拒绝推断吗？这份数据做不了</h2>
+<figure class="fg fx" style="--mw:760px"><div class="sv"><svg viewBox="0 0 760 170" role="img" aria-label="拒绝推断做不了：被拒的申请人在放贷机构那一步就没了，Freddie Mac 数据里只有放了款的人" class="dg"><defs><marker id="kk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--muted)"/></marker></defs><rect x="10" y="50" width="150" height="64" rx="8" class="card"/><text x="85.0" y="78.0" class="c t">申请人</text><text x="85.0" y="95.0" class="c s">全部来申请的人</text><rect x="210" y="10" width="170" height="60" rx="8" class="pp"/><text x="295.0" y="36.0" class="c t">放贷机构批准</text><text x="295.0" y="53.0" class="c s">放款</text><rect x="210" y="100" width="170" height="60" rx="8" class="st bad"/><text x="295.0" y="126.0" class="c t">放贷机构拒绝</text><text x="295.0" y="143.0" class="c s">没有任何记录</text><rect x="430" y="10" width="150" height="60" rx="8" class="st mc"/><text x="505.0" y="44.5" class="c t">卖给 Freddie Mac</text><rect x="620" y="10" width="130" height="60" rx="8" class="st lf"/><text x="685.0" y="36.0" class="c t">本项目数据</text><text x="685.0" y="53.0" class="c s">只有这一段</text><rect x="430" y="100" width="320" height="60" rx="8" class="card todo"/><text x="590.0" y="126.0" class="c t">想知道被拒的人表现如何</text><text x="590.0" y="143.0" class="c s">要申请层数据，或小比例随机放行实验</text><path d="M160 70L208 42" class="ar " fill="none" marker-end="url(#kk)"/><path d="M160 94L208 128" class="ar " fill="none" marker-end="url(#kk)"/><path d="M380 40L428 40" class="ar " fill="none" marker-end="url(#kk)"/><path d="M580 40L618 40" class="ar " fill="none" marker-end="url(#kk)"/><path d="M380 130L428 130" class="ar dash" fill="none" marker-end="url(#kk)"/></svg></div></figure>
+<div class="qa"><div><b>拒绝推断是什么？</b>估计「被拒的人如果批了会怎样」。常用做法是拿被拒申请人的特征，按已放款客户的规律外推。</div><div><b>为什么做不了？</b>被拒的人连特征都不在数据里，没有可以外推的对象。</div><div><b>所以结论适用到哪？</b>上面所有结论只对「在已放款客户里收紧」成立。放宽批准线之后新进来的人会怎样，这份数据回答不了。</div><div><b>要回答该怎么做？</b>拿到含被拒申请的申请层数据；或者在线上随机放行一小部分本该拒的人，用真实表现代替推断。</div></div>
+
+</section>
+<section class="wrap blk" id="s6">
+<h2>六　要知道的局限</h2>
+
+<div class="qa"><div><b>没做多重比较校正</b>三段 × 四个批准率一起看，单看某一个格子可能是巧合；批准 90% 是看结果前就定下的例子。</div><div><b>模型是训练一次不动的</b>冠军 / 挑战者比的是 2005–2010 训练后不动的模型；按年重训时，2023、2024 年也是评分卡排序更好（区间没看）。</div><div><b>最优批准线没算</b>最优线要用「每个好客户赚多少、每个坏客户亏多少」来算，数据里没有这两项，所以只给了取舍关系。</div></div>
+
+</section>
+
+<footer class="wrap">MULT-418 · 数据：Freddie Mac Single-Family Loan-Level Dataset（抽样版）</footer>
+</body>
+</html>

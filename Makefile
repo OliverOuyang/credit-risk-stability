@@ -37,6 +37,7 @@ business:
 report:
 	PYTHONPATH=src uv run python -m crs.report
 	PYTHONPATH=src uv run python reports/overview/stability_overview.py
+	PYTHONPATH=src uv run python reports/overview/business_overview.py
 
 test:
 	uv run pytest -q
