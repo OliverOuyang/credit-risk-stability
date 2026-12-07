@@ -16,7 +16,7 @@ def english(t, text):
 
 
 def rendered():
-    metrics = {k: json.loads((ROOT / "outputs" / f"{k}.json").read_text()) for k in ("metrics", "stability")}
+    metrics = {k: json.loads((ROOT / "outputs" / f"{k}.json").read_text()) for k in ("metrics", "stability", "business")}
     return {t.with_name(t.name.replace(".tmpl", "")): english(t, render(t.read_text(encoding="utf-8"), metrics))
             for t in sorted(APP.glob("*.tmpl.md"))}
 

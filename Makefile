@@ -1,4 +1,4 @@
-.PHONY: setup manifest verify-raw bad-counts frame stability-frame model stability report test check check-record all
+.PHONY: setup manifest verify-raw bad-counts frame stability-frame model stability business report test check check-record all
 
 setup:
 	uv sync
@@ -30,6 +30,10 @@ model:
 stability:
 	PYTHONPATH=src uv run python -m crs.stability
 
+# Needs both frames and outputs/metrics.json -> outputs/business.json, app/data/agg/approval_quarterly.csv, figures.
+business:
+	PYTHONPATH=src uv run python -m crs.business
+
 report:
 	PYTHONPATH=src uv run python -m crs.report
 	PYTHONPATH=src uv run python reports/overview/stability_overview.py
@@ -47,4 +51,4 @@ check: test
 check-record: frame stability-frame test
 	PYTHONPATH=src uv run python -m checks.dmw run --write-record
 
-all: verify-raw bad-counts frame stability-frame model stability report check-record
+all: verify-raw bad-counts frame stability-frame model stability business report check-record

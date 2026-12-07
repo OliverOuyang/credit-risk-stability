@@ -172,7 +172,7 @@ s2 = sec("s2", "二　2019–2020 年为什么掉得最多？2020 年有一部�
 ), h="h2")
 
 # ---------- 3 概率准不准 ----------
-g3 = chart(f"预测违约率和实际违约率：固定模型越来越高估，2023 年高估约 {OVER:.0f} 倍；删掉危机年份能减半",
+g3 = chart(f"预测违约率和实际违约率：固定模型越来越高估，2023 年高估约 {OVER:.0f} 倍；删掉危机年份 2023–2024 年能减半",
            [yr(y) for y in YEARS],
            [("实际违约率", C["actual"], [A[y]["sample"]["bad_rate"] for y in YEARS], False),
             ("固定模型预测", C["fixed"], [a(y, SC, "fixed", "mean_pred") for y in YEARS], False),

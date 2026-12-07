@@ -1,0 +1,12 @@
+# src/crs/business.py (MULT-418). Policy choices for the business conclusions; not used by model or stability.
+# The data holds funded loans only, so "approve" means "keep within today's funded book": every cutoff here
+# tightens the book, none can loosen it (no rejected applicants, no reject inference).
+champion: scorecard            # current model in the champion / challenger comparison
+challenger: lightgbm
+cutoff:
+  approval_target: 0.90        # policy example: decline the riskiest 10% of the funded book; PD cutoff = this quantile of the 2013-2014 (valid) applications
+approval_grid: [0.80, 0.85, 0.90, 0.95]   # trade-off table: approval rate -> bad rate, both models
+edge_width: 0.05               # marginal bands: approval_target - width .. target (just approved), target .. + width (just declined)
+dti:
+  bands: [36, 43]              # DTI % cut points: 36 classic total-debt guideline, 43 former QM rule; Freddie max is 50 (almost no loans above)
+bootstrap_reps: 500            # loan-level resampling of each test segment (same as stability annual intervals)

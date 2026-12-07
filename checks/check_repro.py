@@ -8,7 +8,7 @@ from pathlib import Path
 from checks import dmw
 from checks.common import ROOT, load_yaml
 
-RESULTS = ["outputs/metrics.json", "outputs/stability.json"]
+RESULTS = ["outputs/metrics.json", "outputs/stability.json", "outputs/business.json"]
 
 
 def flatten(d, prefix=""):
