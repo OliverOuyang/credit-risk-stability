@@ -2,7 +2,7 @@
 
 ## 先坏后宽限
 
-口径：窗口（贷款账龄 1–24 月）内、未被剔除的贷款，坏样本、剔除、宽限规则读 `config/target.yaml`；`bad_before_assist` 是第一次坏的账龄早于第一次宽限标记，`share = bad_before_assist / (bads_main + bad_before_assist)`。
+口径：窗口（贷款账龄 1–24 月）内、未被剔除的贷款，坏样本、剔除、宽限规则读 `config/target.yaml`（宽限按改口径前的规则算，见文末）；`bad_before_assist` 是第一次坏的账龄早于第一次宽限标记，`share = bad_before_assist / (bads_main + bad_before_assist)`。
 
 | vintage   |   bads_main |   assisted_bads |   bad_before_assist |   bad_same_month | share   |
 |:----------|------------:|----------------:|--------------------:|-----------------:|:--------|
@@ -48,3 +48,5 @@
 | stability span | 2005Q1–2024Q2 | 0 |
 
 处理：全是 0，在 `checks/check_data.py` 加了同一规则的检查（有一笔就报违规），`tests/test_data_training.py` 有故意违规的样例。
+
+口径已按本单改（MULT-666）：先坏后宽限的留主样本算坏，同月的仍移出。上表是改前的数。

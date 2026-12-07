@@ -29,3 +29,4 @@ assistance:
     payment_deferral_flag: []
   populated_from: "2014-01"     # both assistance fields only populated for Jan 2014 and later periods
   main_result: exclude_flagged
+  only_if_not_after_first_bad: true   # 第一次宽限早于第一次坏事件或同月才标记；先坏后宽限算坏、留主样本（MULT-657 用户定）
