@@ -98,7 +98,7 @@ s3 = sec("s3", f"三　被拒的是哪些人？挡住了 {pct(E_['bads_caught_sh
 
 # ---------- 4 DTI ----------
 bands = [("le36", f"≤ {D0}"), ("36_43", f"{D0}–{D1}"), ("gt43", f"> {D1}")]
-g4 = bars(f"高 DTI（> {D1}）在 2017–2019 和 2023–2024 有额外风险，2020–2022 没有",
+g4 = bars(f"高 DTI（> {D1}）在 2017–2019 和 2023–2024 有额外风险，2020–2022 不显著",
           [n for _, n in bands],
           [(n, C[f"s{i + 1}"], [G[s][f"dti_rel_oe_{b}"]["est"] for b, _ in bands]) for i, (s, n) in enumerate(SEGS)],
           0.6, 1.4, [0.6, 0.8, 1.0, 1.2, 1.4], lambda v: f"{v:.1f}",
