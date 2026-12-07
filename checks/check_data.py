@@ -43,6 +43,8 @@ def label_cases(cfg):
          [(4, "3", None, None, None, None), (8, "3", None, "F", None, None)], (1, 0, 0)),
         ("forbearance before a 90+ spell: assisted", lid(26), "201003",
          [(3, "0", None, "F", None, None), (8, "3", None, None, None, None)], (1, 0, 1)),
+        ("disaster flag after a 90+ spell: counted bad, not assisted", lid(27), "201003",
+         [(4, "3", None, None, None, None), (8, "0", None, None, "Y", None)], (1, 0, 0)),
         ("disaster flag in window", lid(9), "201003", [(8, "0", None, None, "Y", None)], (0, 0, 1)),
         ("forbearance after the window: not assisted", lid(10), "201003",
          [(n + 2, "0", None, "F", None, None)], (0, 0, 0)),

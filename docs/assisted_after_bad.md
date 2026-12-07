@@ -2,7 +2,7 @@
 
 ## 先坏后宽限
 
-口径：窗口（贷款账龄 1–24 月）内、未被剔除的贷款，坏样本、剔除、宽限规则读 `config/target.yaml`；`bad_before_assist` 是第一次坏的账龄早于第一次宽限标记，`share = bad_before_assist / (bads_main + bad_before_assist)`。
+口径：窗口（贷款账龄 1–24 月）内、未被剔除的贷款，坏样本、剔除、宽限规则读 `config/target.yaml`（宽限按改口径前的规则算，见文末）；`bad_before_assist` 是第一次坏的账龄早于第一次宽限标记，`share = bad_before_assist / (bads_main + bad_before_assist)`。
 
 | vintage   |   bads_main |   assisted_bads |   bad_before_assist |   bad_same_month | share   |
 |:----------|------------:|----------------:|--------------------:|-----------------:|:--------|
