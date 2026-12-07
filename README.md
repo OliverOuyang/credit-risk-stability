@@ -4,7 +4,7 @@
 
 An origination-time credit risk project on the Freddie Mac Single-Family Loan-Level Dataset (1999–2026). It builds a WOE scorecard and a LightGBM challenger, then measures how they decay across vintages that span the 2008 crisis and COVID forbearance, with a stability dashboard and business recommendations (cutoff, approval lift, limits of reject inference). Every number in the reports is rendered from `outputs/metrics.json` or `config/`, and `make check` enforces leakage, time-split, reproducibility, number-provenance and data red-line checks. Raw loan data is never committed.
 
-**Status:** data, target, split, the five `make check` checks, both models (`reports/model_comparison.md`), the cross-vintage stability analysis with recalibration rules (`reports/stability.md`) and the Streamlit stability dashboard (`app/`) are in place; the business conclusions are next.
+**Status:** data, target, split, the five `make check` checks, both models (`reports/model_comparison.md`), the cross-vintage stability analysis with recalibration rules (`reports/stability.md`) the Streamlit stability dashboard (`app/`) and the business conclusions (`reports/business.md`: champion / challenger at equal bad rate, cutoff counterfactual, marginal band, DTI, limits of reject inference) are in place.
 
 ## 这是什么
 
@@ -15,6 +15,7 @@ An origination-time credit risk project on the Freddie Mac Single-Family Loan-Le
 - 特征：只用发放时就知道的字段，每个字段标了可用时点（`config/features.yaml`）。
 - 字段说明：`docs/field_manual.md`；按年坏样本数：`docs/bad_counts.md`。
 - 模型：WOE 评分卡和 LightGBM 用同一切分，参数在 `config/model.yaml`；对比报告 `reports/model_comparison.md`（改模板 `reports/model_comparison.tmpl.md`，数字全部来自 `outputs/metrics.json`）。
+- 业务结论：同等坏账率下 LightGBM 能多批多少、批准线（cutoff）怎么定、边缘客群、DTI 可负担性有没有增量信息、拒绝推断为什么做不了，参数在 `config/business.yaml`；报告 `reports/business.md`（数字来自 `outputs/business.json`），按季度批准率在 `app/data/agg/approval_quarterly.csv`。
 - 稳定性：按季度 PSI / CSI / AUC、固定模型 vs 每年滚动重训、危机期和疫情宽限期敏感性、再校准规则回测，参数在 `config/stability.yaml`；报告 `reports/stability.md`（数字来自 `outputs/stability.json`），按季度汇总表在 `app/data/agg/`（看板只读这些表）。
 
 ## 怎么跑
@@ -33,6 +34,7 @@ make frame        # 建模表 → data/interim/model_frame.parquet（不进仓�
 make model        # 评分卡 + LightGBM → outputs/metrics.json、reports/figures/calibration.png
 make stability-frame  # 2005–2024Q2 全部有标签年份（含隔离年）→ data/interim/stability_frame.parquet（不进仓库）
 make stability    # 稳定性分析 → outputs/stability.json、app/data/agg/*.csv、reports/figures/stability_*.png
+make business     # 业务结论 → outputs/business.json、app/data/agg/approval_quarterly.csv、reports/figures/business_*.png
 make report       # reports/*.tmpl.md 的占位符 → reports/*.md
 make check
 ```
@@ -45,7 +47,7 @@ Streamlit 稳定性监控看板：选发放季度和模型，看 PSI（对训练
 - 文案数字：改 `app/summary_zh.tmpl.md` 和 `app/summary.tmpl.md`（两份结论要一致，占位符同 `reports/`），再跑 `PYTHONPATH=src uv run python app/render_copy.py`。`make stability` / `make report` 之后要重跑这一步，否则 `tests/test_app.py` 报「stale」；`check_numbers` 也扫 `app/**/*.md`。
 - CI 不装 streamlit，`tests/test_app.py` 里要跑看板的 4 条（运行时读文件白名单、绕过红测、冒烟）在 CI 上跳过，改看板后本机跑上面那条命令；文案过期和 R1 规则一致性在 CI 上照跑。
 - 漂移提示：R1 按 `config/stability.yaml` 的连续季度数判定，单季越线只给黄色提示，不算行动信号。
-- 批准率还没有：cutoff 在业务结论那一步定，定了以后把按季度批准率加进 `app/data/agg/` 再接上。数据只有已放款贷款，没有被拒申请人。
+- 批准率：第 6 张指标卡，按 `config/business.yaml` 的批准线算（`make business` 生成 `approval_quarterly.csv`）。数据只有已放款贷款，没有被拒申请人，所以是「在现有放款里收紧」的反事实。
 
 本机预览（只绑 127.0.0.1）：
 
@@ -65,7 +67,7 @@ uv run --with-requirements app/requirements.txt pytest -q tests/test_app.py   # 
 
 - 每个检查有三种结果：通过（0）、有问题（1）、没查成（3，比如 CI 上没有建模表）。没查成不会当通过。
 - 有数据的机器上跑 `make check-record`：所有检查都真跑一遍，先重建建模表，再写 `outputs/data_check_record.json`（数据指纹、配置哈希、`src/` 和 `checks/` 的代码哈希、提交、各项结果），提交进仓库。CI 上没查成的项，只有这份记录还对得上当前数据和配置才算过，否则红：「本机重跑 `make check-record`」。
-- `outputs/metrics.json`、`stability.json` 带 `provenance`（数据指纹、流水线配置哈希、`src/` 代码哈希、提交、依赖锁、种子、跑了几次），`check_repro` 核对它和当前一致。`crs.frame` 建表前先校验原始数据和 `data/manifest.sha256` 一致；换数据要先 `make manifest` 再提交。
+- `outputs/metrics.json`、`stability.json`、`business.json` 带 `provenance`（数据指纹、流水线配置哈希、`src/` 代码哈希、提交、依赖锁、种子、跑了几次），`check_repro` 核对它和当前一致。`crs.frame` 建表前先校验原始数据和 `data/manifest.sha256` 一致；换数据要先 `make manifest` 再提交。
 - CI 先跑反向测试（合成数据，只证明检查代码会报红，不代表数据检查过）。
 - `checks/protected.txt` 里的路径（`config/`、`checks/`、结果文件、参考指标等）在 PR 里有改动，CI 的 protected 任务就红，要 Oliver 在 Multica 单上确认后再合（临时办法，MULT-581）。
 

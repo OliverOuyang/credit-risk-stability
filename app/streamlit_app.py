@@ -33,6 +33,7 @@ def load():
     q = pd.read_csv(AGG / "quarterly.csv")
     a = pd.read_csv(AGG / "annual.csv")
     csi = pd.read_csv(AGG / "csi_quarterly.csv")
+    q = q.merge(pd.read_csv(AGG / "approval_quarterly.csv").drop(columns=["segment", "n"]), on="quarter", how="left")
     q["t"] = pd.PeriodIndex(q["quarter"], freq="Q").to_timestamp()
     csi["t"] = pd.PeriodIndex(csi["quarter"], freq="Q").to_timestamp()
     return q, a, csi
@@ -45,9 +46,10 @@ def thresholds():
     stab = yaml.safe_load((ROOT / "config" / "stability.yaml").read_text(encoding="utf-8"))
     target = yaml.safe_load((ROOT / "config" / "target.yaml").read_text(encoding="utf-8"))
     model = yaml.safe_load((ROOT / "config" / "model.yaml").read_text(encoding="utf-8"))
+    business = yaml.safe_load((ROOT / "config" / "business.yaml").read_text(encoding="utf-8"))
     return {"psi_watch": psi[0], "psi_act": psi[1], "oe_band": stab["rules"]["oe_band"],
             "consecutive": stab["rules"]["consecutive_quarters"], "months": target["performance_months"],
-            "ci": model["evaluation"]["ci_level"]}
+            "ci": model["evaluation"]["ci_level"], "approval": business["cutoff"]["approval_target"]}
 
 
 def r1_fires(q, i, col, act, k):
@@ -163,7 +165,7 @@ ref = row[f"psi_ref_rolling_{model}"]
 r1 = not pd.isna(ref) and r1_fires(q, i, f"psi_ref_rolling_{model}", th["psi_act"], th["consecutive"])
 single = not pd.isna(ref) and not r1 and ref > th["psi_act"]
 
-k = st.columns(5)
+k = st.columns(6)
 cards = [c.container(border=True, height="stretch") for c in k]
 psi = row[f"psi_{model}"]
 cards[0].metric("PSI（对训练期）", fmt_num(psi, ".3f"), delta(psi, pv(f"psi_{model}"), ".3f"), delta_color="inverse",
@@ -193,7 +195,13 @@ if r1:
 elif single:
     st.warning(f"本季度 PSI 超过 {th['psi_act']}，但 R1 要连续 {th['consecutive']} 个季度越线才触发，单季越线不算行动信号。",
                icon="⚠️")
-st.info("批准率：业务结论那一步定了 cutoff（批准线）后再加。数据里只有已放款的贷款，没有被拒的申请人。", icon="ℹ️")
+appr = row[f"approval_fixed_{model}"]
+cards[5].metric("批准率（固定线，对照）", fmt_num(appr, ".1%"), delta(appr, pv(f"approval_fixed_{model}"), ".1%"),
+                delta_color="off",
+                help=f"批准线按 2013–2014 年申请定在批准 {th['approval']:.0%}，这个季度的申请里有多少能过线。"
+                     "数据只有已放款的贷款，所以这是「在现有放款里收紧」的反事实，没有被拒申请人。"
+                     f"批准线每年按上一年申请重新定时为 {fmt_num(row[f'approval_reanchored_{model}'], '.1%')}。"
+                     "详见 reports/business.md。")
 
 zh, en = st.tabs(["中文摘要", "English summary"])
 # Fixed height and scrollable, so switching language never pushes the controls and cards off screen.

@@ -1,13 +1,13 @@
 {
- "commit": "61d57b4b8d3e3e9ab44d01ae778d6b0f6fe76eac",
+ "commit": "4f4608c759a4fb48d61a18a427871688ae189d74",
  "date": "2026-12-06",
  "fingerprint": {
-  "code": "03ad4fcaa026b0b54ecb134945ee38221c44004a48840a74d0d19864873ee853",
+  "code": "957bcdb320813f1c2000c5c327339c73c4964b8c6af7fa29d76067e129c87dda",
   "code_paths": [
    "checks",
    "src"
   ],
-  "config": "a902625b6bd6814534a1494ce615832def05e6877cf1e5faf78c4d038446f4b0",
+  "config": "148b0916d131ab585603aea0f9a1d09665d793199fcf0f33834505944dd8e12b",
   "config_names": "all",
   "data_manifest": "ab3330d93b2d71eae4a6b33cb986899e2e448666ea824a6725562963ed0b16dc",
   "lock": "33a4d053f757d4cae4c9e54f0d05a0fb9a881a69c14221b3d987086837c63af3"

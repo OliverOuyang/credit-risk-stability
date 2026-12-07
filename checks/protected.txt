@@ -8,5 +8,6 @@ outputs/data_check_record.json
 # Result files: numbers in reports are checked against them, so a hand edit must not pass quietly.
 outputs/metrics.json
 outputs/stability.json
+outputs/business.json
 docs/bad_counts_raw.md
 Makefile

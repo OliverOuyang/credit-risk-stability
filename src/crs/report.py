@@ -1,11 +1,11 @@
-"""Render reports/*.tmpl.md -> reports/*.md. Placeholders: {{metrics.a.b:.3f}} reads outputs/metrics.json, {{stability.a.b}} outputs/stability.json,
+"""Render reports/*.tmpl.md -> reports/*.md. Placeholders: {{metrics.a.b:.3f}} reads outputs/metrics.json, {{stability.a.b}} outputs/stability.json, {{business.a.b}} outputs/business.json,
 {{config.file.a.b}} reads config/file.yaml; the part after ':' is a Python format spec."""
 import json
 import re
 
 from crs.target import ROOT, load_cfg
 
-PH = re.compile(r"\{\{\s*(metrics|stability|config)\.([^}:]+?)(?::([^}]*))?\s*\}\}")
+PH = re.compile(r"\{\{\s*(metrics|stability|business|config)\.([^}:]+?)(?::([^}]*))?\s*\}\}")
 
 
 def lookup(src, path, metrics):
@@ -27,6 +27,6 @@ def render(text, metrics):
 
 
 if __name__ == "__main__":
-    metrics = {k: json.loads((ROOT / "outputs" / f"{k}.json").read_text()) for k in ("metrics", "stability")}
+    metrics = {k: json.loads((ROOT / "outputs" / f"{k}.json").read_text()) for k in ("metrics", "stability", "business")}
     for t in sorted((ROOT / "reports").glob("*.tmpl.md")):
         t.with_name(t.name.replace(".tmpl", "")).write_text(render(t.read_text(), metrics))

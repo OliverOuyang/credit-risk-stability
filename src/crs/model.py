@@ -115,8 +115,8 @@ def features():
     return [f["name"] for f in load_cfg("features")["origination"] if f.get("use")]
 
 
-def fit_scorecard(train, cfg):
-    feats = features()
+def fit_scorecard(train, cfg, feats=None):
+    feats = feats or features()
     woe = Woe(cfg["woe"]).fit(train[feats], train["bad"])
     kept = [c for c in feats if woe.iv[c] >= cfg["woe"]["iv_min"]]
     lr = LogisticRegression(C=cfg["logistic"]["C"], max_iter=2000)
@@ -129,8 +129,8 @@ def fit_scorecard(train, cfg):
                      "n_candidates": len(feats), "n_kept": len(kept)}
 
 
-def fit_lightgbm(train, valid, cfg, seed):
-    feats = features()
+def fit_lightgbm(train, valid, cfg, seed, feats=None):
+    feats = feats or features()
     cats = {c: pd.CategoricalDtype(sorted(train[c].unique())) for c in feats if c not in NUMERIC}
     # Levels unseen in train become missing (LightGBM's own handling of NaN categories).
     prep = lambda d: pd.DataFrame({c: d[c].where(d[c].isin(cats[c].categories)).astype(cats[c]) if c in cats

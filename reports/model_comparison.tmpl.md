@@ -79,7 +79,7 @@
 
 - 没进评分卡的特征（IV 低于门槛）在 LightGBM 里增益占比也都很低，最高的入住类型只有 {{metrics.lightgbm.gain_share.occupancy_status:.2%}}。
 - 评分卡每个特征先换成 WOE，系数为正表示和 WOE 方向一致；系数远离 1 的（如贷款金额）说明和其他特征有重叠，单看系数不能读成「影响大小」。
-- LightGBM 给都市区的权重（{{metrics.lightgbm.gain_share.msa:.1%}}）明显高于评分卡里它的 IV 排位：高基数类别容易被树记住地区差异，这部分跨期最不稳，是它 2023–2024 领先消失的一个候选原因（未验证）。
+- LightGBM 给都市区的权重（{{metrics.lightgbm.gain_share.msa:.1%}}）明显高于评分卡里它的 IV 排位：高基数类别容易被树记住地区差异。但地区不是跨期最不稳的特征：测试期平均 CSI 都市区 {{stability.csi_mean_test.msa:.2f}}，低于利率 {{stability.csi_mean_test.original_interest_rate:.2f}}、渠道 {{stability.csi_mean_test.channel:.2f}}、DTI {{stability.csi_mean_test.original_dti:.2f}}（`reports/stability.md` 第 1 节）。它和 2023–2024 领先消失有没有关系未验证。
 
 ## 局限
 

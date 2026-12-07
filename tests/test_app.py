@@ -118,7 +118,7 @@ def test_app_runs():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(str(APP / "streamlit_app.py"), default_timeout=60).run()
     assert not at.exception
-    assert len(at.metric) == 5
+    assert len(at.metric) == 6  # 5 stability cards + approval rate (MULT-418)
     at.radio[0].set_value("lightgbm").run()
     at.select_slider[0].set_value("2020Q4").run()
     assert not at.exception
