@@ -196,7 +196,7 @@ elif single:
     st.warning(f"本季度 PSI 超过 {th['psi_act']}，但 R1 要连续 {th['consecutive']} 个季度越线才触发，单季越线不算行动信号。",
                icon="⚠️")
 appr = row[f"approval_fixed_{model}"]
-cards[5].metric("批准率（固定批准线）", fmt_num(appr, ".1%"), delta(appr, pv(f"approval_fixed_{model}"), ".1%"),
+cards[5].metric("批准率（固定线，对照）", fmt_num(appr, ".1%"), delta(appr, pv(f"approval_fixed_{model}"), ".1%"),
                 delta_color="off",
                 help=f"批准线按 2013–2014 年申请定在批准 {th['approval']:.0%}，这个季度的申请里有多少能过线。"
                      "数据只有已放款的贷款，所以这是「在现有放款里收紧」的反事实，没有被拒申请人。"
