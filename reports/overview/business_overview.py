@@ -34,7 +34,7 @@ g0 = svg(760, 150, "三个说法：批准率 = 在已放款客户里留下多少
          box(10, 14, 236, 120, "st lf", "批准率", "在今天已放款的客户里留下多少",
              f"批准 {AP:.0%} = 拒掉风险最高的一截") +
          box(262, 14, 236, 120, "st mc", "坏账率", "批准的客户里，24 个月内",
-             "逾期 90 天以上的比例") +
+             "逾期 90 天以上或被处置的比例") +
          box(514, 14, 236, 120, "loc", "交换客户", "一个模型批、另一个模型拒的人",
              "两模型的差别全在这批人身上"))
 s0 = sec("s0", "先看懂三个说法", [fig(g0)], QA(
@@ -48,7 +48,7 @@ s0 = sec("s0", "先看懂三个说法", [fig(g0)], QA(
 # ---------- 1 冠军 / 挑战者 ----------
 lift = [a90(s)["approval_lift"] for s, _ in SEGS]
 g1 = bars(f"批准 {AP:.0%} 时，同样坏账率下 LightGBM 能多批的比例：2020–2022 多批，2023–2024 反而少批",
-          [n for _, n in SEGS], [("LightGBM 多批", C["gb"], [x["est"] for x in lift])],
+          [n for _, n in SEGS], [("多批（占放款量）", C["gb"], [x["est"] for x in lift])],
           -0.04, 0.03, [-0.04, -0.02, 0, 0.02], lambda v: pct(v, 0),
           errs=[[(x["lo"], x["hi"]) for x in lift]], hlines=[(0, "0 = 一样", C["muted"])])
 s1 = sec("s1", "一　换成 LightGBM 能多批吗？只在 2020–2022 年能，2023–2024 年反而少批", [fig(g1)], QA(
@@ -67,8 +67,8 @@ fl = lambda r, k: float(r[k]) if r[k] else None
 qi = lambda q: next(i for i, r in enumerate(Q) if r["quarter"] == q)
 g2 = chart("评分卡批准率（按季度）：固定概率线下加息后从约九成掉到不到四成；按上一年申请重定线能拉回一部分",
            [r["quarter"][:4] if r["quarter"].endswith("Q1") else "" for r in Q],
-           [("固定概率线", C["gb"], [fl(r, "approval_fixed_scorecard") for r in Q], False),
-            ("每年重定线", C["re"], [fl(r, "approval_reanchored_scorecard") for r in Q], True)],
+           [("评分卡：固定线", C["gb"], [fl(r, "approval_fixed_scorecard") for r in Q], False),
+            ("评分卡：每年重定", C["re"], [fl(r, "approval_reanchored_scorecard") for r in Q], True)],
            0.2, 1.0, [0.2, 0.4, 0.6, 0.8, 1.0], lambda v: pct(v, 0),
            hlines=[(AP, "", C["muted"])], bands=[(qi("2022Q1"), qi("2023Q4"), "加息")])
 s2 = sec("s2", "二　批准线怎么定？不能定成一个固定的违约概率", [fig(g2)], QA(
