@@ -1,6 +1,6 @@
-# 数据项目默认风格（MULT-860，第 3 轮，待 Oliver 选方向）
+# 数据项目默认风格（MULT-860，第 3 轮，请 Oliver 确认复刻页这一版）
 
-结论：看板这套（中性底、单一蓝强调、红黄绿只表状态）站得住；HTML 总览页的骨架好，配色和字号是从别处搬来的，语义不对。推荐**方向一：总览页统一到看板那套**，一份 `tokens.toml` 同时管 HTML 总览、看板主题和两边 Python 画图用的颜色。本文只给设计判断，不改本仓库代码；方向由 Oliver 选定后，主力另派执行员搬进 `data-model-workflow`。
+结论：第 3 轮按大厂分析页（阿里 Ant Design Pro、Vercel）重做，交 `round3/replica-report.html` 这一版请 Oliver 确认：浅灰底、白卡片、顶部指标卡一排、图卡加「看什么 / 所以呢」；配色沿用第 2 轮校验过的蓝 + 品红，红黄只表状态。一份 `tokens.toml` 同时管 HTML 总览、看板主题和两边 Python 画图用的颜色。本文只给设计判断，不改本仓库代码；确认后主力另派执行员搬进 `data-model-workflow`。
 
 Oliver 12-09 回的「按推荐」，指的是开这张单、做「设计规范和总览页模板」（MULT-405 评论 01a259b8 的小项 4），不是选了某个方向——那时方向图还没出。所以本文标题仍是「待选方向」。
 
@@ -11,14 +11,18 @@ Oliver 12-09 回的「按推荐」，指的是开这张单、做「设计规范�
 文件都在 `round3/`。做法三步：
 
 1. **大厂参考**（真截图）：`ref-antd-pro-analysis.png`、`ref-antd-pro-monitor.png`（阿里 Ant Design Pro 的分析页、监控页）、`ref-vercel-geist-colors.png`（Vercel Geist 配色）。可取之处：浅灰底 + 白卡片 + 8px 圆角；顶部一排指标卡（大数字 + 迷你趋势 + 同比小字）；卡片头一条细线隔开标题和内容；中性灰阶分 10 档，强调色只有一个蓝。
-2. **生图**：Codex（gpt-6-sol，免费）参照上面三张图出了 3 张，留 2 张：`gen-report.png`（报告页）、`gen-dashboard.png`（看板）。第 3 张用了双纵轴（反模式），没留。图里的数字是模型编的，只取样式。
+2. **生图**：Codex（gpt-6-sol，免费）参照上面三张图出了 3 张，留 2 张：`gen-report.png`（报告页）、`gen-dashboard.png`（看板）。第 3 张用了双纵轴（反模式），没留。提示词里给了 4 个指标数（取自 MULT-663 看板截图，是旧一版结果），所以 PSI 0.593 和项目一致；其余数字和图里的解读（如「被明显低估」，方向是反的）是模型编的，只取样式，不信文字。
 3. **复刻**：`report_demo.py` 用本项目真实结果文件（`outputs/stability.json`、`app/data/agg/quarterly.csv`）把报告页做成真网页 `replica-report.html`，截图 `replica-report-{desktop-light,desktop-dark,mobile-light}.png`，和参考图并排在 `compare-gen-vs-replica.png`。
 
 复刻时有意没照抄参考图的三处：参考图把 AUC、PSI、实际/预测三种量画在同一根纵轴上，复刻拆成一图一个量；线尾名字用正文色加色段，不用系列色写字；颜色沿用第 2 轮校验过的蓝 `#2a78d6`、品红 `#c2449a`，没换成 Ant 的 `#1677ff`。
 
-视觉分（自评）：现有总览页 14/25 → 复刻页 22/25（层级 5、对齐 5、一致性 4、密度 4、配色 4）。手机 390 宽无横向滚动，图里最小字 12.15px（Playwright 实测）。文字对比度：次要文字 `#6b6b6b`、主按钮底 `#1f68c4`，浅深都 ≥ 4.5。
+自检（命令可复跑）：`WB_CHROME=<Chrome 路径> python docs/design/default-style/round3/check_replica.py` 输出：390 宽「页面宽 390，图内最小字 12.15px，正文最小字 12px，用到的字号 12/14/16/24」；1440 宽「页面宽 1440，图内最小字 12.14px，用到的字号 12/14/16/24/30」，都过。`python docs/design/default-style/check_contrast.py` 按复刻页实际色值测 34 项（含侧栏选中底、主按钮白字、徽章底），全过。
 
-这一轮改了第 6 节的字号规则：数字 30 / 页标题 24 / 卡片标题 16 / 正文 14 / 注释 12，共 5 档（大厂分析页都给指标数字单独一档）。看板按 `gen-dashboard.png` 的版式走（筛选条 + 5 张指标卡 + 2×2 图表卡），选定后在 Streamlit 里实现。
+这一轮改了第 6 节的字号规则：数字 30 / 页标题 24 / 卡片标题 16 / 正文 14 / 注释 12，共 5 档（大厂分析页都给指标数字单独一档；手机上数字降到 24）。
+
+首屏指标卡的状态判断（第 3 轮审阅后改）：PSI 卡用「对上线前一年」的口径，和下面监控规则同一条行动线 0.25；实际 / 预测小于 0.8 标「高估」、大于 1.25 标「低估」，出容忍带用红色越线徽章。每张卡带 ⓘ 口径说明，较上季带百分比。
+
+看板按 `gen-dashboard.png` 的版式走（筛选条 + 5 张指标卡 + 2×2 图表卡）。已核对 Streamlit 1.68：`st.metric` 原生支持 `border=True` 和 `chart_data`（迷你趋势线），指标卡做得出来；卡头细线不是原生的，要用 `st.container(border=True)` 加小标题近似。选定后先做一张卡试，再铺开。
 
 ## 1. 对标（截图在 `docs/design/refs/`）
 
@@ -59,7 +63,7 @@ Oliver 12-09 回的「按推荐」，指的是开这张单、做「设计规范�
 - 深浅两套：`prefers-color-scheme` 加 `data-theme` 手动覆盖；数字列 `tabular-nums`；正文行长不超过 80 字。
 
 看板：
-- 浅深两套中性底、`baseRadius 8px`、标题字号 28 / 18 / 14。
+- 浅深两套中性底、`baseRadius 8px`；标题字号改成 `headingFontSizes = ["24px", "16px", "14px"]`，`metricValueFontSize = "30px"`，和总览页五档对齐。
 - 「同一模型全站同色」的做法（`COLORS` 字典），值按第 5 节换。
 - 指标卡带问号说明，红黄绿只给增减和 R1 越线徽章，中英摘要分页签。
 
@@ -73,8 +77,8 @@ Oliver 12-09 回的「按推荐」，指的是开这张单、做「设计规范�
 |---|---|---|---|
 | 1 | 总览脚本和看板里的系列颜色 | 类别用了状态色，「固定模型」「多批」被读成「坏」 | 系列一律取 `cat-1`、`cat-2`、`base`；红黄只给越线、观察徽章和阈值线 |
 | 2 | 配色分散在 `style.css`、`config.toml`、`streamlit_app.py` 的 `COLORS / VARIANT_COLORS / INKS` | 同一项目两份配色，改一处漏一处；图里显式 `alt.Scale(range=...)` 不吃主题 | 一份 `design/tokens.toml`（浅深两套：底、卡片、文字、次要文字、线、网格、时期底色、强调、强调文字、类别 2 色、基线灰、状态 2 色）。`make tokens` 生成 `style.css` 的 `:root` 和 `config.toml` 的 `[theme.light/dark]`；Python 画图用 `tomllib` 读同一份 |
-| 3 | `style.css` 字号和间距 | 18 种字号，间距 6 / 10 / 14 混用 | 字号四档 28 / 18 / 14 / 12；间距用 4 的倍数 |
-| 4 | `style.css` 体量和命名 | 124 个类只用到 25 个；`arch`、`lane-h`、`mock`、`fd-*` 是 11-23 总结页遗留；`--mc / --lf / --loc / --must / --should / --may` 带着别处的含义 | 模板只带用到的类；变量改中性名：`--surface`、`--card`、`--ink`、`--muted`、`--line`、`--grid`、`--accent`、`--accent-text`、`--cat-1`、`--cat-2`、`--base`、`--status-bad`、`--status-warn` |
+| 3 | `style.css` 字号和间距 | 18 种字号，间距 6 / 10 / 14 混用 | 字号五档 30 / 24 / 16 / 14 / 12（指标数字 / 页标题 / 卡片标题 / 正文 / 注释）；间距用 4 的倍数 |
+| 4 | `style.css` 体量和命名 | 124 个类只用到 25 个；`arch`、`lane-h`、`mock`、`fd-*` 是 11-23 总结页遗留；`--mc / --lf / --loc / --must / --should / --may` 带着别处的含义 | 模板只带用到的类；变量改中性名：`--bg`、`--card`、`--ink`、`--ink2`、`--muted`、`--line`、`--line2`、`--grid`、`--accent`、`--accent-text`、`--accent-bg`、`--btn`、`--shadow`、`--cat1`、`--cat2`、`--base`、`--bad`、`--bad-bg`、`--warn`、`--warn-bg`（和 `round3/replica-report.html` 一致） |
 | 5 | 「先看懂三个指标」概念卡 | 绿 / 紫 / 灰底没含义；手机上整张 SVG 缩小到看不清 | 改成 HTML 卡片：白卡 + 顶部 3px `cat-1` 线，三张一样；手机纵向排 |
 | 6 | 图的容器 | 节卡片里再套一层图框；760 宽居中 | 图只留一层边框，左对齐正文列，宽度跟正文列（上限 960）；手机按 360 宽重画，不整张缩小 |
 | 7 | 线尾名字、图例的文字颜色 | 现在用系列色写字，蓝、品红、灰在白卡上不到 4.5:1 | 名字用正文色，前面放 12px 系列色线段（线型和线一致）；单系列不要图例，标题里说清楚 |
@@ -85,30 +89,41 @@ Oliver 12-09 回的「按推荐」，指的是开这张单、做「设计规范�
 
 1. `grep -nE "status-(bad|warn)" reports/overview/*.py app/*.py` 每一处都在徽章或阈值线的代码里（人工看一遍清单）；`grep -nE "#[0-9a-fA-F]{6}" reports/overview/*.py app/*.py` 无输出
 2. `git grep -nE "#[0-9a-fA-F]{6}" -- . ':!design/tokens.toml' ':!.streamlit/config.toml' ':!reports/overview/style.css' ':!reports/*_overview.html' ':!docs/'` 无输出；改 tokens 一个值后 `make tokens && git diff --stat` 只动生成物
-3. `grep -oE 'font-size:[0-9.]+px' reports/overview/style.css | sort -u` 只出 12、14、18、28；`grep -oE '(margin|padding|gap):[^;}]+' reports/overview/style.css | grep -oE '[0-9]+px' | sort -u` 每个值都能被 4 整除
+3. `grep -oE 'font-size:[0-9.]+px' reports/overview/style.css | sort -u` 只出 12、14、16、24、30；`grep -oE '(margin|padding|gap):[^;}]+' reports/overview/style.css | grep -oE '[0-9]+px' | sort -u` 每个值都能被 4 整除
 4. `grep -cE -- '--(mc|lf|loc|must|should|may)\b' reports/overview/style.css` 为 0；类名逐个在示例页里查得到（同第 2 节命令）
-5. Playwright 开 390 宽页面，`getComputedStyle` 读卡片和问答的字号、SVG 按缩放算出的字号，最小值 ≥ 12px（`direction-1-mobile.png` 的示意页按这个算出 12）
+5. 照 `round3/check_replica.py` 跑：390 和 1440 宽下页面不横向滚动，正文和图内最小字 ≥ 12px
 6. Playwright 读 `figure` 和 `.qa` 的 `getBoundingClientRect().left` 相等；390 宽下 SVG 缩放比 ≥ 1
 7. `python docs/design/default-style/check_contrast.py` 退出码 0；`grep -n 'style="fill:{col}' reports/overview/charts.py` 无输出
 8. 徽章 HTML 里每个都有文字；`grep -c 'status-ok' reports/overview/style.css` 为 0
 9. 截图右上角没有 Deploy
 
-## 5. 三个方向（示意数据，只看样式）
+## 5. 方向：第 3 轮起只交一个版本
+
+第 3 轮按 Oliver 的要求照大厂重做，交 `round3/replica-report.html` 这一个版本请确认。下面第 1、2 轮的三个方向留档：方向一的配色和规则沿用到复刻页（token 见下表，已换成复刻页实际值）；方向二、三是第 1 轮旧图，不再拿来比。
+
+**复刻页 token**（`round3/replica-report.html` 的 `:root`，`check_contrast.py` 测的就是这组）
+
+| token | 浅 | 深 |
+|---|---|---|
+| 底 `--bg` / 卡片 `--card` | `#f5f5f5` / `#ffffff` | `#141414` / `#1f1f1f` |
+| 文字 `--ink` / 次要 `--ink2` / 注释 `--muted` | `#1f1f1f` / `#595959` / `#6b6b6b` | `#f0f0f0` / `#bfbfbf` / `#8c8c8c` |
+| 线 `--line` / 边框 `--line2` / 网格 `--grid` | `#f0f0f0` / `#d9d9d9` / `#f0f0f0` | `#303030` / `#424242` / `#2a2a2a` |
+| 强调 `--accent` / 强调文字 `--accent-text` / 选中底 `--accent-bg` / 主按钮 `--btn` | `#2a78d6` / `#1f68c4` / `#e8f1fc` / `#1f68c4` | `#3987e5` / `#5ba0f0` / `#14243a` / `#1f68c4` |
+| 类别 `--cat1`（评分卡）/ `--cat2`（LightGBM）/ 基线 `--base` | `#2a78d6` / `#c2449a` / `#8c8c8c` | `#3987e5` / `#c2449a` / `#8a8a8a` |
+| 状态 `--bad` / `--bad-bg`、`--warn` / `--warn-bg` | `#b42318` / `#fdecea`、`#8f5300` / `#fdf3e2` | `#f2836f` / `#3a1d19`、`#e6b25c` / `#35281a` |
+| 阴影 `--shadow` | 三层 2–6px 淡阴影 | 无 |
+
+以下是第 2 轮的三个方向（留档）。
 
 **方向一：统一到看板那套（推荐）** — `direction-1-unify-dashboard.png`（桌面浅 / 深）、`direction-1-mobile.png`（390 宽浅 / 深）
 
 | token | 浅 | 深 |
 |---|---|---|
-| 底 / 卡片 | `#f6f6f4` / `#ffffff` | `#141414` / `#1f1f1f` |
-| 文字 / 次要文字 / 线 | `#191919` / `#666666` / `#e6e5e1` | `#efefef` / `#9c9c9c` / `#333333` |
-| 强调（色块、选中） / 强调文字（链接、问答小标题） | `#2a78d6` / `#1f68c4` | `#3987e5` / `#5ba0f0` |
-| 类别 1（评分卡） / 类别 2（LightGBM） | `#2a78d6` / `#c2449a` | `#3987e5` / `#c2449a` |
-| 基线灰（虚线） | `#767676` | `#8a8a8a` |
-| 状态：越线 / 观察 | `#b42318` / `#8f5300` | `#f2836f` / `#e6b25c` |
+（第 2 轮 token 已被上面复刻页的表取代。）
 
 - 只有两个类别色：蓝、品红。没有绿、橙、黄，避开红黄绿。本项目一张图最多两个模型，回测图里三种训练方式都是评分卡，用「颜色 = 模型、线型 = 训练方式」区分：实线每年重训、点线去掉危机、灰虚线固定模型（基线）。超过两个彩色系列就拆小图，或者归进灰色「其他」。
 - 校验：`palette_check.txt`（dataviz 技能的 `validate_palette.js`，`--pairs all`，含红色盲、绿色盲、蓝黄色盲模拟）。蓝 ↔ 品红：浅色色盲 ΔE 10.4、正常视力 24.0；深色 12.7 / 24.2，全过。类别 ↔ 状态 8 对，最近的是品红 ↔ 越线红（浅色）色盲 ΔE 16.2、正常 17.1，全过（目标色盲 ≥ 8、正常 ≥ 15）。
-- 对比度：`check_contrast.py`。文字 ≥ 4.5、图形 ≥ 3，浅深 26 项全过。为此强调文字比强调色深一档（`#1f68c4`），观察黄改深到 `#8f5300`。
+- 对比度：`check_contrast.py`（第 3 轮已按复刻页更新）。文字 ≥ 4.5、图形 ≥ 3，浅深 34 项全过。
 - 字体：HTML 用 `"PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif`（Mac 苹方、Windows 雅黑、Linux 思源）。看板不设 `font`，用 Streamlit 默认 sans-serif，中文按系统回落到同样的苹方 / 雅黑；Streamlit 1.68 的 `font` 只认 sans-serif / serif / monospace、`fontFaces` 里定义的字体或字体 CSS 链接，不直接认系统字体名，所以不在主题里写死。
 - 得：两份产出一眼是一家；看板只换颜色字典和加 `toolbarMode`。失：总览页没有衬线标题的「报告感」；类别只有两色，系列多的图要拆。
 
