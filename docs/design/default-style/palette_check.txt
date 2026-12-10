@@ -1,0 +1,49 @@
+# 类别色校验：dataviz 技能 scripts/validate_palette.js（OKLab ΔE×100，CVD 模拟红色盲 protan、绿色盲 deutan、蓝黄 tritan），--pairs all
+## 浅色 类别（卡片 #ffffff）
+
+Palette (light, surface #ffffff, categorical): 2 slots
+  [PASS] Lightness band         all 2 inside L 0.43–0.77
+  [PASS] Chroma floor           all 2 >= 0.1
+  [PASS] CVD separation         worst all-pairs #c2449a↔#2a78d6 ΔE 10.4 (protan) · tritan 27.2
+  [PASS] Normal-vision floor    worst all-pairs #c2449a↔#2a78d6 ΔE 24.0 (normal)
+  [PASS] Contrast vs surface    all 2 >= 3:1
+
+  → ALL CHECKS PASS  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+## 深色 类别（卡片 #1f1f1f）
+
+Palette (dark, surface #1f1f1f, categorical): 2 slots
+  [PASS] Lightness band         all 2 inside L 0.48–0.67
+  [PASS] Chroma floor           all 2 >= 0.1
+  [PASS] CVD separation         worst all-pairs #c2449a↔#3987e5 ΔE 12.7 (deutan) · tritan 28.3
+  [PASS] Normal-vision floor    worst all-pairs #c2449a↔#3987e5 ΔE 24.2 (normal)
+  [PASS] Contrast vs surface    all 2 >= 3:1
+
+  → ALL CHECKS PASS  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+## 类别 vs 状态（light）：#2a78d6 ↔ #b42318
+  [PASS] CVD separation         worst all-pairs #b42318↔#2a78d6 ΔE 27.0 (deutan) · tritan 32.1
+  [PASS] Normal-vision floor    worst all-pairs #b42318↔#2a78d6 ΔE 32.6 (normal)
+## 类别 vs 状态（light）：#2a78d6 ↔ #8f5300
+  [PASS] CVD separation         worst all-pairs #8f5300↔#2a78d6 ΔE 27.4 (deutan) · tritan 23.6
+  [PASS] Normal-vision floor    worst all-pairs #8f5300↔#2a78d6 ΔE 28.4 (normal)
+## 类别 vs 状态（light）：#c2449a ↔ #b42318
+  [PASS] CVD separation         worst all-pairs #b42318↔#c2449a ΔE 16.2 (deutan) · tritan 9.4
+  [PASS] Normal-vision floor    worst all-pairs #b42318↔#c2449a ΔE 17.1 (normal)
+## 类别 vs 状态（light）：#c2449a ↔ #8f5300
+  [PASS] CVD separation         worst all-pairs #8f5300↔#c2449a ΔE 16.7 (deutan) · tritan 10.6
+  [PASS] Normal-vision floor    worst all-pairs #8f5300↔#c2449a ΔE 22.1 (normal)
+## 类别 vs 状态（dark）：#3987e5 ↔ #f2836f
+  [PASS] CVD separation         worst all-pairs #f2836f↔#3987e5 ΔE 20.1 (protan) · tritan 29.4
+  [PASS] Normal-vision floor    worst all-pairs #f2836f↔#3987e5 ΔE 29.9 (normal)
+## 类别 vs 状态（dark）：#3987e5 ↔ #e6b25c
+  [PASS] CVD separation         worst all-pairs #e6b25c↔#3987e5 ΔE 28.4 (protan) · tritan 26.6
+  [PASS] Normal-vision floor    worst all-pairs #e6b25c↔#3987e5 ΔE 33.0 (normal)
+## 类别 vs 状态（dark）：#c2449a ↔ #f2836f
+  [PASS] CVD separation         worst all-pairs #f2836f↔#c2449a ΔE 19.3 (deutan) · tritan 13.5
+  [PASS] Normal-vision floor    worst all-pairs #f2836f↔#c2449a ΔE 19.9 (normal)
+## 类别 vs 状态（dark）：#c2449a ↔ #e6b25c
+  [PASS] CVD separation         worst all-pairs #e6b25c↔#c2449a ΔE 26.6 (deutan) · tritan 22.3
+  [PASS] Normal-vision floor    worst all-pairs #e6b25c↔#c2449a ΔE 30.9 (normal)
