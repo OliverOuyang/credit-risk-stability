@@ -1,0 +1,20 @@
+# 连带文件清单（multica-world tools/dispatch_check.py D25 读取）：「允许改」含左边任一项时，右边也要列进「允许改」。
+# 每行 A [A2 ...] -> B [B2 ...]；左边可带通配（* 跨目录）。只写代码里查得到依据的行，依据见 MULT-876 的 PR 描述。
+
+# 来历指纹（dmw.provenance code=["src"]）覆盖整个 src/：改 src 里任何文件，三个结果文件和检查记录都会过期
+src/* -> outputs/metrics.json outputs/stability.json outputs/business.json outputs/data_check_record.json
+# 检查记录的指纹覆盖 checks/、config/（checks.yaml 的 code: [src, checks]；config 取全部 yaml）
+checks/* -> outputs/data_check_record.json
+config/* -> outputs/data_check_record.json
+# 红线只放白名单里的数据文件（csv 等）
+tests/fixtures/*.csv -> config/redline_allowlist.yaml
+# 摘要和报告由结果文件渲染，过期会被测试和数字出处检查拦下
+outputs/stability.json -> app/summary.md app/summary_zh.md reports/stability.md reports/business.md reports/model_comparison.md
+outputs/business.json -> reports/business.md
+outputs/metrics.json -> reports/model_comparison.md
+# 模板变了，对应生成稿跟着变
+app/summary.tmpl.md -> app/summary.md
+app/summary_zh.tmpl.md -> app/summary_zh.md
+reports/business.tmpl.md -> reports/business.md
+reports/model_comparison.tmpl.md -> reports/model_comparison.md
+reports/stability.tmpl.md -> reports/stability.md
